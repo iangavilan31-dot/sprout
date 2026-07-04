@@ -26,20 +26,26 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 14. **Clinger (co-op enemy) v1** — specced + Pillar Test PASS: [[Clinger_Latcher]] (`02_Design/Content/Clinger_Latcher.md`). Latches one player; only the partner frees them. Transport-agnostic; implementation waits on GATE 0.
 15. **Co-op UX surfaces (4)** — specced + Pillar Test PASS: [[Revive_Prompt]], [[Trading_UI]], [[Shared_Shop_Surface]], [[Combined_Build_Readout]] (`02_Design/UX/`). Additive HUD layers, frame not occlude, fail soft to vanilla. Implementation waits on GATE 0.
 16. **Pure-logic netcode extensions** — written: `net/reconcile.gd` (nudge-not-snap reconciliation math) and `net/snapshot.gd` (schema + delta compression). Engine-only, reviewable by reasoning, build on `protocol.gd` + `interp_buffer.gd`. Wiring/ratification waits on the GATE 0 RUN.
+17. **Art concepts + prompt sheets** — written: [[Art_Prompt_Sheets]] (per-class style tokens + ready-to-run prompts) and [[Art_Concepts_Silhouettes_01]] (`05_AI_Pipeline/Concepts/silhouettes_01.html`, DOM-inspected: silhouette reads + friendly-vs-danger separation confirmed). Concepts only; real palette sampling, clean-to-grid, and Ian approval remain.
 
-> [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
+> [!important] The `/build` design-ahead track is COMPLETE. Every environment-independent spec (Phases 1 to 4 systems, all three archetypes, content, boss, second enemy), both netcode design contracts, the four UX surfaces, the pure-logic `net/` extensions, and the art prompt-sheets + concepts now exist and PASS. The Ready list above (17 items) is the whole shippable design of the expansion. **The only remaining work needs the running game / dev box (the gates below).**
 
-## Next up (design-ahead track, Phase 2 to 4, to be specced)
-Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
-1. Art: Asset Pipeline prompt sheets + concepts + per-class style tokens (concepts only, approval waits for Ian).
+## Next up (design-ahead track) — EMPTY
+Nothing left that can be done without the running game. Do not invent busywork. The queue resumes only after the gates below resolve, or if Ian adds new scope.
 
-## Icebox (ideas, not yet tested against pillars)
-- Combo weapons (weapons with a paired bonus)
-- Item trading UI
-- Shared-shop voting/decision surface
-- Tank archetype with a taunt/soak role
-- Healing as a build axis
-- Cooperative boss with two-target mechanics
+## Blocked on the dev box / running game (NOT do-able from a design/AI session)
+1. **GATE 0 netcode RUN** (the master gate): two machines + a human judging PASS/KILL by feel + HUD, verifying GodotSteam signatures. See [[CURRENT_TASK]] and `net/README.md`. Nothing implements until this resolves.
+2. **Measure vanilla** into [[Brotato_Reference]]: sprite/icon sizes, palette samples, stat-line grammar, movement constants (needed to ratify [[Movement_And_Feel]] and to make art real).
+3. **Implement the specced content** via ContentLoader + script extensions, then verify each in a real 2-player run ([[Definition_of_Done]]).
+4. **Art to ship:** run the real generative prompts / hand-clean to grid / Review Checklist / Ian approval (concepts exist; assets do not).
+
+## Icebox (ideas, not yet tested against pillars; several v2 hooks noted in specs)
+- More combo weapons following the Relay pattern (a melee pair, a shield/support weapon)
+- More co-op items (matching-set bonuses, trade-reward items)
+- A third co-op enemy (linked healing pair for focus-fire coordination)
+- A second cooperative boss with a different two-target verb
+- Passive-item trading (v2 of [[Item_Trading]])
+- Player-chosen Link / Guard / Mend targets for 3 to 4 players (archetype v2 hooks)
 - Co-op danger dial / difficulty modifiers (stretch)
 
 ## How an item moves
