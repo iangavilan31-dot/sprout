@@ -10,12 +10,11 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 > [!note] During Phase 0 the backlog is intentionally near-empty. Phase 1 scoping fills it.
 
 ## Ready (passed Pillar Test, specced)
-_(none yet)_
+1. **Revive loop v1** — specced + Pillar Test PASS: [[Revive_System]] (`02_Design/Systems/Revive_System.md`). Transport-agnostic design; implementation waits on GATE 0 resolving.
 
 ## Next up (Phase 1 candidates, to be specced)
-1. Revive loop v1 — down state, rescue interaction, readable prompt.
-2. First support archetype — one kit that only makes sense with a partner.
-3. First co-op-exclusive enemy — forces the pair to coordinate.
+1. First support archetype — one kit that only makes sense with a partner.
+2. First co-op-exclusive enemy — forces the pair to coordinate.
 
 ## Icebox (ideas, not yet tested against pillars)
 - Combo weapons (weapons with a paired bonus)
