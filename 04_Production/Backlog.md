@@ -15,13 +15,13 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 3. **Bulwark (co-op-exclusive enemy) v1** — specced + Pillar Test PASS: [[Bulwark_Flanker]] (`02_Design/Content/Bulwark_Flanker.md`). Always faces the nearest potato; two players pincer its exposed back. Transport-agnostic; implementation waits on GATE 0.
 4. **Item Trading v1** — specced + Pillar Test PASS: [[Item_Trading]] (`02_Design/Systems/Item_Trading.md`). Shop-phase weapon trading between players. Transport-agnostic; implementation waits on GATE 0.
 5. **Shared-Shop Decisions v1** — specced + Pillar Test PASS: [[Shared_Shop_Decisions]] (`02_Design/Systems/Shared_Shop_Decisions.md`). Surfaces the shared-purse spend tradeoff (partner intent + pins). Transport-agnostic; implementation waits on GATE 0.
+6. **Shared Progression v1 (Team Synergy)** — specced + Pillar Test PASS: [[Shared_Progression]] (`02_Design/Systems/Shared_Progression.md`). Team-build data layer + synergy recognition. Transport-agnostic; implementation waits on GATE 0.
 
 > [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
 
 ## Next up (design-ahead track, Phase 2 to 4, to be specced)
 Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
-1. **Shared-progression** extensions (Phase 2).
-2. **Host-authority contract** doc (design contract: authoritative vs predicted vs reliable vs lossy).
+1. **Host-authority contract** doc (design contract: authoritative vs predicted vs reliable vs lossy).
 3. **Movement and feel / prediction model** doc (own potato feels instant).
 4. Tank and Healer archetypes (Phase 3).
 5. Combo weapons, co-op items (Phase 3).
