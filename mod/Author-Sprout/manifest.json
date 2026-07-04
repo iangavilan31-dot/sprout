@@ -1,0 +1,12 @@
+{
+  "name": "Sprout",
+  "namespace": "Author",
+  "version_number": "0.0.1",
+  "description": "Cooperative expansion for Brotato. Codename Sprout.",
+  "website_url": "",
+  "dependencies": [],
+  "extra": {
+    "godot_version": "3.5",
+    "note": "Confirm exact ModLoader manifest fields against the installed ModLoader fork before first load. Rename namespace to Ian's author slug."
+  }
+}
