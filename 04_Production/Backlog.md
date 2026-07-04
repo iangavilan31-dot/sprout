@@ -16,18 +16,21 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 4. **Item Trading v1** — specced + Pillar Test PASS: [[Item_Trading]] (`02_Design/Systems/Item_Trading.md`). Shop-phase weapon trading between players. Transport-agnostic; implementation waits on GATE 0.
 5. **Shared-Shop Decisions v1** — specced + Pillar Test PASS: [[Shared_Shop_Decisions]] (`02_Design/Systems/Shared_Shop_Decisions.md`). Surfaces the shared-purse spend tradeoff (partner intent + pins). Transport-agnostic; implementation waits on GATE 0.
 6. **Shared Progression v1 (Team Synergy)** — specced + Pillar Test PASS: [[Shared_Progression]] (`02_Design/Systems/Shared_Progression.md`). Team-build data layer + synergy recognition. Transport-agnostic; implementation waits on GATE 0.
+7. **Host-Authority Contract** — written: [[Host_Authority_Contract]] (`08_Reference/Host_Authority_Contract.md`). Authority/reliable/lossy rulebook; matches the `net/` spike code. Ratified only by the GATE 0 RUN.
+8. **Movement and Feel (prediction model)** — written: [[Movement_And_Feel]] (`02_Design/Systems/Movement_And_Feel.md`). Own potato feels instant at any ping; matches vanilla movement. Ratified only by the GATE 0 RUN.
 
 > [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
 
 ## Next up (design-ahead track, Phase 2 to 4, to be specced)
 Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
-1. **Host-authority contract** doc (design contract: authoritative vs predicted vs reliable vs lossy).
-3. **Movement and feel / prediction model** doc (own potato feels instant).
-4. Tank and Healer archetypes (Phase 3).
-5. Combo weapons, co-op items (Phase 3).
-6. Cooperative boss(es) with two-target mechanics (Phase 4).
-7. UX surfaces: revive prompt, trading UI, shared-shop surface, combined build readout (as their systems land).
-8. Pure-logic netcode extensions in `net/` (schema, interpolation, reconciliation math, quantization) building on `protocol.gd` + `interp_buffer.gd`.
+1. Tank archetype (Phase 3).
+2. Healer archetype (Phase 3).
+3. Combo weapons (Phase 3).
+4. Co-op items (Phase 3).
+5. Cooperative boss with two-target mechanics (Phase 4).
+6. Second co-op-exclusive enemy (Phase 4).
+7. UX surfaces: revive prompt, trading UI, shared-shop surface, combined build readout.
+8. Pure-logic netcode extensions in `net/` (schema, reconciliation math, quantization) building on `protocol.gd` + `interp_buffer.gd`.
 9. Art: Asset Pipeline prompt sheets + concepts + per-class style tokens (concepts only, approval waits for Ian).
 
 ## Icebox (ideas, not yet tested against pillars)

@@ -52,6 +52,9 @@ IanGavilan-Sprout/
 - **Annotate coupling.** Mark every reach into vanilla internals with `# VANILLA-COUPLING:` so updates are surveyable.
 - **Test in 2-player.** Solo-only verification does not count.
 
+## Networking (if GATE 0 PASSes)
+The authority model is specified in the [[Host_Authority_Contract]] and the feel model in [[Movement_And_Feel]], both engine-first and matching the spike code in `net/`. Host owns truth; clients predict only their own potato; positions are lossy snapshots (quantized, interpolated), discrete outcomes are reliable events. On PASS, fold the ratified numbers into this file.
+
 ## Known risks
 - Vanilla updates can break script extensions that lean on internal details. Mitigate with coupling annotations and thin extensions.
 - Remote Play is host-streamed; performance under heavy waves is a real constraint. Readability work (pillar 2) directly helps remote players.

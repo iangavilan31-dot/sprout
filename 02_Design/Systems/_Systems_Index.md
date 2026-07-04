@@ -12,3 +12,7 @@ Co-op systems. Use [[System_Spec]]. See [[Roadmap]] Phases 1 to 2.
 - **Shared Progression v1 (Team Synergy)** — [[Shared_Progression]] · Pillar PASS. Team-build data layer + named synergy recognition; extends vanilla sharing, no parallel economy (Phase 2).
 
 > Phase 2 core systems are now fully specced (revive, item trading, shared shop, shared progression).
+
+## Design contracts (netcode-facing, engine-first)
+- **Movement and Feel (prediction model)** — [[Movement_And_Feel]]. Own potato feels instant at any ping; matches vanilla movement exactly.
+- **Host-Authority Contract** — [[Host_Authority_Contract]] (in `08_Reference`). What is authoritative / predicted / reliable / lossy.
