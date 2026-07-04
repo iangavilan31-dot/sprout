@@ -8,6 +8,10 @@ Items, weapons, enemies, bosses. Use the matching template in [[06_Templates]]. 
 ## Specced
 ### Enemies
 - **Bulwark** (co-op-exclusive) — [[Bulwark_Flanker]] · Pillar PASS. A shielded advancer that always faces the nearest potato, so two players pincer its exposed back.
+- **Clinger** (co-op-exclusive) — [[Clinger_Latcher]] · Pillar PASS. Latches onto one potato; only the partner can shoot it off. The defensive mirror of the Bulwark.
+
+### Bosses
+- **Wishbone** (cooperative boss) — [[Boss_Wishbone]] · Pillar PASS. Two arms with linked strain; vulnerable only when both are strained at once. Snap-phase split-then-reunite climax.
 
 ### Weapons
 - **Relay Blaster** (combo weapon) — [[Weapon_Relay_Blaster]] · Pillar PASS. You mark, your partner detonates. Defines the combo-weapon pattern (fair solo, paired bonus needs a partner's action).
@@ -18,5 +22,5 @@ Items, weapons, enemies, bosses. Use the matching template in [[06_Templates]]. 
 ## Planned (Icebox, not yet specced)
 - Weapons: more combo weapons following the Relay pattern (a melee pair, a shield/support weapon).
 - Items: more co-op items (e.g., matching-set bonuses, trade-reward items).
-- Enemies: second co-op enemy (Clinger latcher, Phase 4).
-- Bosses: cooperative boss with two-target mechanics (Phase 4).
+- Enemies: a third co-op enemy (e.g., a linked healing pair for focus-fire coordination).
+- Bosses: a second cooperative boss with a different two-target verb.

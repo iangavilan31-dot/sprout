@@ -10,6 +10,15 @@ Every real choice is recorded here so context is never lost between sessions or 
 > [!important] Entries marked **NEEDS IAN** are provisional defaults the producer chose to keep moving. Confirm or override them at Phase 0 review.
 
 ---
+### ADR-014: Second co-op enemy is the "Clinger" (latcher; only the partner can free you)
+**Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+A fast leaper that latches onto one potato and can only be removed by the partner's fire (the victim's own auto-aim cannot reach its own back). Chosen as the defensive mirror of the Bulwark (positioning together on offense vs watching backs on defense) and to reinforce the rescue fantasy. Degrades gracefully solo (timed detach, never an unremovable soft-lock). Spec: [[Clinger_Latcher]], Pillar PASS. Alternates Leech/Latcher/Barnacle await Ian.
+
+### ADR-013: Cooperative boss is "Wishbone" (two-arm linked strain, crack both at once)
+**Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+A two-armed boss vulnerable only when both arm strain meters are high simultaneously, so taking turns stalls and only coordinated simultaneous pressure cracks it; a Snap enrage phase forces a split-then-reunite climax for the "we barely made it" story. Chosen over a shared-health or two-lever gimmick because linked strain is a continuous coordination pressure, not a one-shot check, and degrades to slow brute-force rather than a hard wall. Spec: [[Boss_Wishbone]], Pillar PASS. Alternates The Split/Twinjaw/Gemini await Ian.
+
+---
 ### ADR-012: Healer archetype is the "Medic" (strong partner heal, weak self-heal, overheal to shield)
 **Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
 The healer heals the partner strongly and itself weakly, so it is useless solo and essential in a duo; overheal converts to a decaying shield so it always has a job. Chosen to make healing "permission for the partner to be aggressive" (pillar 3) rather than a selfish sustain-solo pick. Must stay visually/thematically distinct from vanilla's Doctor. Spec: [[Medic_Healer]], Pillar PASS. Alternates Chaplain/Nurse/Gardener await Ian.

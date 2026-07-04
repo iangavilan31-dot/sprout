@@ -22,16 +22,16 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 10. **Medic (healer archetype) v1** — specced + Pillar Test PASS: [[Medic_Healer]] (`02_Design/Archetypes/Medic_Healer.md`). Strong partner heal, overheal-to-shield. Transport-agnostic; implementation waits on GATE 0.
 11. **Relay Blaster (combo weapon) v1** — specced + Pillar Test PASS: [[Weapon_Relay_Blaster]] (`02_Design/Content/Weapon_Relay_Blaster.md`). You mark, partner detonates; defines the combo-weapon pattern. Transport-agnostic; implementation waits on GATE 0.
 12. **Co-op Items Set 1** — specced + Pillar Test PASS: [[Coop_Items_Set_1]] (`02_Design/Content/Coop_Items_Set_1.md`). Buddy System, Second Wind, Guardian Instinct. Transport-agnostic; implementation waits on GATE 0.
+13. **Wishbone (cooperative boss) v1** — specced + Pillar Test PASS: [[Boss_Wishbone]] (`02_Design/Content/Boss_Wishbone.md`). Two-arm linked-strain, crack-both-at-once, Snap-phase climax. Transport-agnostic; implementation waits on GATE 0.
+14. **Clinger (co-op enemy) v1** — specced + Pillar Test PASS: [[Clinger_Latcher]] (`02_Design/Content/Clinger_Latcher.md`). Latches one player; only the partner frees them. Transport-agnostic; implementation waits on GATE 0.
 
 > [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
 
 ## Next up (design-ahead track, Phase 2 to 4, to be specced)
 Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
-1. Cooperative boss with two-target mechanics (Phase 4).
-2. Second co-op-exclusive enemy (Phase 4).
-3. UX surfaces: revive prompt, trading UI, shared-shop surface, combined build readout.
-4. Pure-logic netcode extensions in `net/` (schema, reconciliation math, quantization) building on `protocol.gd` + `interp_buffer.gd`.
-5. Art: Asset Pipeline prompt sheets + concepts + per-class style tokens (concepts only, approval waits for Ian).
+1. UX surfaces: revive prompt, trading UI, shared-shop surface, combined build readout.
+2. Pure-logic netcode extensions in `net/` (schema, reconciliation math, quantization) building on `protocol.gd` + `interp_buffer.gd`.
+3. Art: Asset Pipeline prompt sheets + concepts + per-class style tokens (concepts only, approval waits for Ian).
 
 ## Icebox (ideas, not yet tested against pillars)
 - Combo weapons (weapons with a paired bonus)
