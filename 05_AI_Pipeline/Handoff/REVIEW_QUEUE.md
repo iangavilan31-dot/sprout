@@ -7,7 +7,13 @@ status: living
 
 Items land here when the Engineer or Art Director finishes them and they need a Director/Art review pass against the standards before being marked shipped in [[STATE]].
 
-> [!note] Empty during Phase 0.
+> [!note] The built-code queue is empty (nothing is built; still GATE 0). The design-ahead track has produced specs whose only open review is a naming sign-off from Ian (below).
+
+## Design awaiting Ian sign-off (names only; mechanics are settled and Pillar-PASS)
+| Spec | Provisional name | Alternates offered | Notes |
+|---|---|---|---|
+| [[Conduit_Support]] (support archetype) | Conduit | Patron, Second, Wingman | Mechanic (Link transfers offense to partner) does not depend on the name. |
+| [[Bulwark_Flanker]] (co-op enemy) | Bulwark | Shieldbug, Sentinel, Turtle | Mechanic (always faces nearest, flank the back) does not depend on the name. |
 
 ## Format
 | Item | Type | Built by | Awaiting | Review notes |

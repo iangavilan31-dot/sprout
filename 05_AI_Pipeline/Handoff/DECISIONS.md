@@ -10,6 +10,15 @@ Every real choice is recorded here so context is never lost between sessions or 
 > [!important] Entries marked **NEEDS IAN** are provisional defaults the producer chose to keep moving. Confirm or override them at Phase 0 review.
 
 ---
+### ADR-010: Phase 1 co-op-exclusive enemy is the "Bulwark" (facing-based flank puzzle)
+**Date:** 2026-07-04 (session 05, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+For the Phase 1 slice's one co-op enemy we chose a **shielded advancer that always faces the nearest player**: alone you are stuck in front of its shield, together you pincer its exposed back. Chosen over alternatives (a latch/grab enemy, a linked healing pair, a shared-health two-lever enemy) because it expresses "two brains, one run" as a single readable rule, degrades gracefully solo (reduction, not immunity, so it never soft-locks), and pairs naturally with the Conduit (bait) and revive (greedy flanks feed rescues). Spec: [[Bulwark_Flanker]], Pillar Test PASS. Name "Bulwark" is a default; alternates Shieldbug/Sentinel/Turtle await Ian.
+
+### ADR-009: Phase 1 support archetype is the "Conduit" (Link transfers offense to the partner)
+**Date:** 2026-07-04 (session 05, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+For the Phase 1 slice's one support archetype we chose an **enabler whose offensive stats flow down a Link into the partner**, deliberately weak solo. Chosen because it is the purest expression of pillar 1 (the whole kit is the partnership; unplayable as "a solo character with a spectator"), it reserves "heal" flavor for the future Healer archetype and "soak/taunt" for the Tank, and it wires cleanly into revive (Link drops when the Conduit is downed) and the Bulwark (Conduit baits, partner flanks). Spec: [[Conduit_Support]], Pillar Test PASS. Name "Conduit" is a default; alternates Patron/Second/Wingman await Ian. Deferred to v2 (Icebox): buff extending to turrets/minions, and a player-chosen (not nearest) Link target for 3 to 4 players.
+
+---
 ### ADR-008: Shipping name is "Cotato"
 **Date:** 2026-07-04 (Phase 0 review with Ian) · **Status:** Accepted
 The expansion ships as **Cotato** (co-op + potato, on-tone with Brotato's punny voice). "Sprout" becomes a working codename only; folder/repo/id can stay `sprout` until a later cosmetic rename. Resolves D-A.

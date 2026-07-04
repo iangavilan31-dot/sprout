@@ -11,10 +11,24 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 
 ## Ready (passed Pillar Test, specced)
 1. **Revive loop v1** — specced + Pillar Test PASS: [[Revive_System]] (`02_Design/Systems/Revive_System.md`). Transport-agnostic design; implementation waits on GATE 0 resolving.
+2. **Conduit (support archetype) v1** — specced + Pillar Test PASS: [[Conduit_Support]] (`02_Design/Archetypes/Conduit_Support.md`). Offensive stats flow down a Link into the partner; weak solo. Transport-agnostic; implementation waits on GATE 0.
+3. **Bulwark (co-op-exclusive enemy) v1** — specced + Pillar Test PASS: [[Bulwark_Flanker]] (`02_Design/Content/Bulwark_Flanker.md`). Always faces the nearest potato; two players pincer its exposed back. Transport-agnostic; implementation waits on GATE 0.
 
-## Next up (Phase 1 candidates, to be specced)
-1. First support archetype — one kit that only makes sense with a partner.
-2. First co-op-exclusive enemy — forces the pair to coordinate.
+> [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
+
+## Next up (design-ahead track, Phase 2 to 4, to be specced)
+Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
+1. **Item trading** system (Phase 2, [[System_Spec]]).
+2. **Shared-shop decisions** system (Phase 2, extends vanilla's shared purse, see [[Brotato_Reference]]).
+3. **Shared-progression** extensions (Phase 2).
+4. **Host-authority contract** doc (design contract: authoritative vs predicted vs reliable vs lossy).
+5. **Movement and feel / prediction model** doc (own potato feels instant).
+6. Tank and Healer archetypes (Phase 3).
+7. Combo weapons, co-op items (Phase 3).
+8. Cooperative boss(es) with two-target mechanics (Phase 4).
+9. UX surfaces: revive prompt, trading UI, shared-shop surface, combined build readout (as their systems land).
+10. Pure-logic netcode extensions in `net/` (schema, interpolation, reconciliation math, quantization) building on `protocol.gd` + `interp_buffer.gd`.
+11. Art: Asset Pipeline prompt sheets + concepts + per-class style tokens (concepts only, approval waits for Ian).
 
 ## Icebox (ideas, not yet tested against pillars)
 - Combo weapons (weapons with a paired bonus)

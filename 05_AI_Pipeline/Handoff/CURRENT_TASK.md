@@ -7,7 +7,9 @@ status: living
 
 > [!note] Only one task lives here at a time. The Engineer builds strictly from this.
 
-**Status:** ACTIVE — GATE 0 netcode spike (throwaway proof, gates all content)
+**Status:** ACTIVE (implementation gate) — GATE 0 netcode spike (throwaway proof, gates all content code). BLOCKED on the two-machine RUN.
+
+> [!note] Two tracks run in parallel. This file holds the **implementation gate** (GATE 0), which is blocked on hardware. In parallel, the **design-ahead track** (`/build` goal) is specifying Phases 1 to 4 with no game running. Design-ahead resume point and the ordered next items live in [[Backlog]] ("Next up") and [[STATE]] "Next actions." The design-ahead track does not touch this gate and never self-certifies it.
 
 **Task:** Prove true online co-op is viable in Brotato (Godot 3.5 + ModLoader) before any content is built. Build a throwaway spike, run it on two machines, judge it against the pass/kill bar below. This is a go/no-go, not a feature.
 
@@ -64,4 +66,5 @@ Throwaway. Does not need to be pretty or reuse vanilla content. A bare arena is 
 ## Progress log
 - 2026-07-04: Spike fully specced and frozen here (design session). NOT yet built. Blocked on the dev environment + two-machine human test above.
 - 2026-07-04 (session 03): Step 0 rename DONE. Built the engine-level, no-coupling parts that need no running game: `net/protocol.gd` and `net/interp_buffer.gd`.
-- 2026-07-04 (session 04): Spike is now CODE-COMPLETE for the dummy-arena proof. Wrote `transport.gd` (GodotSteam P2P, untested, verify API), `sync.gd` (host-authoritative sync engine, game-agnostic via a provider), and `spike_harness.gd` (STANDALONE 120-enemy dummy arena + bandwidth HUD that runs in a bare Godot + GodotSteam project, no Brotato decompile needed). Reframe: the netcode is proven with dummies first; the Brotato adapter comes only after PASS. Remaining: RUN on two machines and judge PASS/KILL (human + hardware, not doable from an AI session). Run steps in net/README.md.
+- 2026-07-04 (session 04): Spike is now CODE-COMPLETE for the dummy-arena proof. Wrote `transport.gd` (GodotSteam P2P, untested, verify API), `sync.gd` (host-authoritative sync engine, game-agnostic via a provider), and `spike_harness.gd` (STANDALONE 120-enemy dummy arena + bandwidth HUD that runs in a bare Godot + GodotSteam project, no Brotato decompile needed). Reframe: the netcode is proven with dummies first; the Brotato adapter comes only after PASS. Remaining: RUN on two machines and judge PASS/KILL (human + hardware, not doable from an AI session). Run steps in net/README.md. GATE 0 unchanged: still blocked on the RUN.
+- 2026-07-04 (session 05, design-ahead `/build` track, does NOT touch this gate): completed the **Phase 1 vertical-slice DESIGN**. Wrote [[Conduit_Support]] (support archetype, Pillar PASS) and [[Bulwark_Flanker]] (co-op-exclusive enemy, Pillar PASS), joining [[Revive_System]]. Both transport-agnostic. **Resume here next session:** pull the top of [[Backlog]] "Next up" (item trading, Phase 2 [[System_Spec]]); keep designing ahead depth-first, one polished spec at a time, per the `/build` goal. GATE 0 still owns implementation and is still blocked on the two-machine RUN.
