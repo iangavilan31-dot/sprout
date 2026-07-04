@@ -20,7 +20,7 @@ Grounded reference for how the mod is built. Confirm version-specific details ag
 ## How we change vanilla behavior: script extensions
 We never edit vanilla files. Instead a script extension inherits the vanilla script and overrides methods:
 ```gdscript
-# res://mods-unpacked/Author-Sprout/extensions/.../some_vanilla.gd
+# res://mods-unpacked/IanGavilan-Sprout/extensions/.../some_vanilla.gd
 extends "res://.../some_vanilla.gd"
 
 func some_method(args):
@@ -31,12 +31,12 @@ Register it from `mod_main.gd`:
 ```gdscript
 func _init(modLoader = ModLoader):
     modLoader.install_script_extension(
-        "res://mods-unpacked/Author-Sprout/extensions/.../some_vanilla.gd")
+        "res://mods-unpacked/IanGavilan-Sprout/extensions/.../some_vanilla.gd")
 ```
 
 ## Our mod layout
 ```
-Author-Sprout/
+IanGavilan-Sprout/
   manifest.json
   mod_main.gd        # installs extensions, registers content, wires systems
   extensions/        # mirrors vanilla paths; behavior overrides

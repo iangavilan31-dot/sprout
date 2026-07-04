@@ -8,7 +8,7 @@ status: living
 Consistency here keeps the vault navigable and the code collision-free.
 
 ## Mod identity
-- Mod folder / id: `Author-Sprout` (replace `Author` with Ian's real author slug, no spaces, A-z only). This is the ModLoader convention.
+- Mod folder / id: `IanGavilan-Sprout` (replace `Author` with Ian's real author slug, no spaces, A-z only). This is the ModLoader convention.
 - Internal codename: **Sprout**. Shipping/marketing name: TBD, tracked as a decision in [[DECISIONS]].
 - Code prefix for globals, signals, custom nodes: `sprout_`.
 

@@ -7,7 +7,7 @@ extends Node
 func _init(modLoader = ModLoader):
 	# Example (uncomment and point at a real vanilla path in Phase 1):
 	# modLoader.install_script_extension(
-	#     "res://mods-unpacked/Author-Sprout/extensions/singletons/some_vanilla.gd")
+	#     "res://mods-unpacked/IanGavilan-Sprout/extensions/singletons/some_vanilla.gd")
 	print("[Sprout] mod_main _init: ready for Phase 1")
 
 func _ready():

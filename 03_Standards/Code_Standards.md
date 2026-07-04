@@ -30,7 +30,7 @@ status: living
 
 ## Structure (inside the mod folder)
 ```
-Author-Sprout/
+IanGavilan-Sprout/
   mod_main.gd            # entry: installs extensions, registers content, wires systems
   manifest.json          # ModLoader manifest
   extensions/            # script extensions mirroring vanilla paths

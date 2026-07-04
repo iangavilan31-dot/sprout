@@ -15,8 +15,8 @@ Every real choice is recorded here so context is never lost between sessions or 
 The expansion ships as **Cotato** (co-op + potato, on-tone with Brotato's punny voice). "Sprout" becomes a working codename only; folder/repo/id can stay `sprout` until a later cosmetic rename. Resolves D-A.
 
 ### ADR-007: Author slug is "IanGavilan"; mod id is IanGavilan-Sprout
-**Date:** 2026-07-04 (Phase 0 review with Ian) · **Status:** Accepted (rename pending)
-The ModLoader author slug is **IanGavilan**, so the mod id/folder is `IanGavilan-Sprout`. The scaffold's placeholder `Author-Sprout` still needs renaming: folder `mod/Author-Sprout/`, `manifest.json` namespace, and path references in `mod_main.gd`, `README.md`, `CLAUDE.md`. Resolves D-B. Tracked as a task in [[STATE]].
+**Date:** 2026-07-04 (Phase 0 review with Ian) · **Status:** Accepted, rename DONE 2026-07-04
+The ModLoader author slug is **IanGavilan**, so the mod id/folder is `IanGavilan-Sprout`. The placeholder `Author-Sprout` was renamed everywhere: folder, `manifest.json` namespace, and all path references (verified: no old refs remain). Resolves D-B.
 
 ### ADR-006: Player-count design center is 2 (support up to 4)
 **Date:** 2026-07-04 (Phase 0 review with Ian) · **Status:** Accepted

@@ -27,16 +27,15 @@ status: living
 - [ ] Phase 5: Polish, friend pack, release
 
 ## In flight right now
-**GATE 0 netcode spike is fully specced and frozen in [[CURRENT_TASK]]** (2026-07-04). It is NOT built yet. It is blocked on the dev environment and a two-machine human test, which a design/AI session cannot provide (needs Brotato + decompile, Godot 3.5, ModLoader, GodotSteam, and two machines to feel latency). No content may be built until this gate resolves (PASS advances to Phase 1; KILL falls back to shared-screen). The co-op target is true online netcode per ADR-005.
+**GATE 0 netcode spike is specced ([[CURRENT_TASK]]) and partially scaffolded.** Done without a running game: the mod-slug rename (now `IanGavilan-Sprout`) and the engine-level netcode layers `net/protocol.gd` + `net/interp_buffer.gd` (pure logic, no Brotato coupling). NOT done, and blocked on the dev environment + a two-machine human test: the GodotSteam `transport.gd`, the Brotato `host_authority.gd` hooks (need the decompile), the `spike_harness.gd`, and the RUN that judges PASS/KILL. No content may be built until this gate resolves (PASS advances to Phase 1; KILL falls back to shared-screen). Co-op target is true online netcode per ADR-005.
 
-**Next actor:** an Engineer session opened in `creative\sprout` with the Godot/Brotato/GodotSteam environment set up, or Ian. Boot from [[CURRENT_TASK]] and execute the spike top to bottom.
+**Next actor:** an Engineer session in `creative\sprout` with Godot 3.5 + Brotato decompile + ModLoader + GodotSteam. Boot from [[CURRENT_TASK]]; `mod/IanGavilan-Sprout/net/README.md` lists exactly what is done vs the remaining seams.
 
 ## Next actions
-1. **Netcode reconciliation pass** (design task): rewrite [[Tech_Architecture]] with a real networking model (host authority, state sync, latency handling, drop-in/out), add net-authority rules to [[Code_Standards]] (clients request, host validates; never trust a client), and finish correcting [[Scope]] and [[Non_Goals]]. Reference the archived `brotato-coop-expansion` vault, which already sketched host-authoritative ENet netcode.
-2. **Netcode spike** BEFORE any content: prove two machines can share one authoritative game state at playable latency in this Godot 3.5 + ModLoader stack. This gates Phase 1.
-3. **Rename the mod slug** (ADR-007): `mod/Author-Sprout/` to `mod/IanGavilan-Sprout/`, `manifest.json` namespace `Author` to `IanGavilan`, and fix path references in `mod_main.gd`, `README.md`, `CLAUDE.md`.
-4. Populate [[Brotato_Reference]] with measured vanilla numbers (sprite/icon sizes, palette).
-5. Define the Phase 1 vertical slice (revive loop + one support archetype + one co-op enemy), now including how each behaves over the network.
+1. **Finish the spike in a real environment** (Engineer session, Godot 3.5 + Brotato decompile + ModLoader + GodotSteam): write `transport.gd` (verify GodotSteam API), `host_authority.gd` (hook spawner/enemy/player/RNG via script extensions), `spike_harness.gd` (100+ dummy enemies + bandwidth/RTT readout), then RUN on two machines and judge PASS/KILL per [[CURRENT_TASK]].
+2. **On PASS:** rewrite [[Tech_Architecture]] with the proven model, add net-authority rules to [[Code_Standards]], advance to Phase 1. **On KILL:** fall back to shared-screen (log the flip, update [[Scope]] and [[Non_Goals]]), advance to Phase 1. Either way content starts after this.
+3. Populate [[Brotato_Reference]] with measured vanilla numbers (sprite/icon sizes, palette).
+4. Define the Phase 1 vertical slice (revive loop + one support archetype + one co-op enemy), including its networked behavior.
 
 ## Blockers / open questions
 - **Netcode feasibility is the top risk.** Online co-op in a Godot 3.5 ModLoader mod is hard (community "Brotatogether" is a cautionary tale). The spike in action 2 must de-risk it before content work.

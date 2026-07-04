@@ -14,12 +14,8 @@ status: living
 **Why frozen here:** ADR-005 chose true online netcode. It is unproven in this stack. Everything downstream (revive, archetypes, bosses) is transport-agnostic, so we lose nothing by proving transport first, and we lose months if we skip it and it fails.
 
 ---
-## Step 0 (do first, cheap): rename the mod slug
-Per ADR-007, before writing spike code rename the placeholder:
-- Folder `mod/Author-Sprout/` to `mod/IanGavilan-Sprout/`.
-- `manifest.json`: `"namespace": "Author"` to `"IanGavilan"` (folder must read `IanGavilan-Sprout`).
-- Fix path references in `mod_main.gd`, `README.md`, `CLAUDE.md`, `08_Reference/Tech_Architecture.md`, `03_Standards/Code_Standards.md`.
-(Deferred from the 2026-07-04 planning session to keep it with the code work.)
+## Step 0 (DONE 2026-07-04): mod slug renamed
+Per ADR-007, the placeholder `Author-Sprout` was renamed to `IanGavilan-Sprout`: folder `mod/IanGavilan-Sprout/`, `manifest.json` namespace now `IanGavilan`, and all path references updated across the repo (verified: no `Author-Sprout` refs remain).
 
 ## What to build (the spike)
 Throwaway. Does not need to be pretty or reuse vanilla content. A bare arena is fine.
@@ -66,4 +62,5 @@ Throwaway. Does not need to be pretty or reuse vanilla content. A bare arena is 
 - Two machines (or two Steam accounts / a friend) to actually test latency and sync.
 
 ## Progress log
-- 2026-07-04: Spike fully specced and frozen here (design session). NOT yet built. Blocked on the dev environment + two-machine human test above. Next actor: an Engineer session in `creative\sprout` with the Godot/Brotato/GodotSteam environment set up, OR Ian.
+- 2026-07-04: Spike fully specced and frozen here (design session). NOT yet built. Blocked on the dev environment + two-machine human test above.
+- 2026-07-04 (session 03): Step 0 rename DONE. Built the engine-level, no-coupling parts that need no running game: `net/protocol.gd` (message types, channels, pixel quantize, framing) and `net/interp_buffer.gd` (snapshot interpolation). See `mod/IanGavilan-Sprout/net/README.md`. Remaining seams, all needing the environment: `transport.gd` (GodotSteam, verify API), `host_authority.gd` (needs Brotato decompile), `spike_harness.gd`, then the two-machine RUN. Next actor: an Engineer session in `creative\sprout` with Godot + Brotato decompile + ModLoader + GodotSteam.
