@@ -1,15 +1,23 @@
 # net/ — Cotato netcode spike (GATE 0)
 
-Host-authoritative online co-op plumbing, built incrementally. Status is honest about what is verified vs what still needs the real environment.
+Host-authoritative online co-op plumbing. The spike is now **code-complete for the dummy-arena proof**. Only the two-machine RUN and (separately, later) the real-Brotato adapter remain. Status is honest about what is verified vs what is untested.
 
-## DONE (pure logic, engine level, written without the game running, safe to trust)
-- `protocol.gd` — message types, reliable/unreliable channels, pixel quantize, encode/decode framing.
-- `interp_buffer.gd` — snapshot interpolation buffer (renders remote entities about 100 ms in the past for smoothness between 10 to 20 Hz snapshots).
+## The insight that unblocks the RUN
+The netcode model (transport, host authority, own-potato prediction, remote interpolation, bandwidth discipline) can be proven with **dummy entities in a bare Godot 3.5 + GodotSteam project**. It does NOT need the Brotato decompile. Hooking the proven model into real Brotato is a separate step that comes only after PASS.
 
-## SEAMS (need the real environment before they can be finished or verified)
-- `transport.gd` (TODO) — GodotSteam lobby + P2P send/recv, reliable + unreliable channels. Writable next, but VERIFY exact GodotSteam signatures against the installed plugin version before trusting it.
-- `host_authority.gd` (TODO) — hooks into Brotato via ModLoader script extensions to read enemy / player / spawner / RNG. NEEDS the decompiled vanilla class and method names.
-- `spike_harness.gd` (TODO) — 100+ dummy enemies that chase the nearest player, plus an on-screen bandwidth and RTT readout. NEEDS Godot to run.
+## Files
+- `protocol.gd` — message types, reliable/unreliable channels, pixel quantize, framing. Pure logic, trustworthy.
+- `interp_buffer.gd` — snapshot interpolation buffer (remote entities render about 100 ms back). Pure logic, trustworthy.
+- `transport.gd` — GodotSteam P2P: lobby, session accept, send/recv on 2 channels. WRITTEN, UNTESTED. Verify every `Steam.*` signature against your installed GodotSteam version (targets the classic P2P API).
+- `sync.gd` — host-authoritative sync engine, game-agnostic via a provider object. Host owns truth and sends 15 Hz snapshots; client predicts its own potato and interpolates remotes. WRITTEN, logic reviewable.
+- `spike_harness.gd` — STANDALONE runnable dummy arena (120 chasers + 2 potatoes) that implements the provider and draws a bandwidth HUD. WRITTEN, UNTESTED.
 
-## RUN (the actual GATE 0 judgment)
-Two machines, a human feeling latency and smoothness against the PASS/KILL bar. Cannot be done from a design/AI session. See `../../05_AI_Pipeline/Handoff/CURRENT_TASK.md`.
+## How to RUN (this is the GATE 0 judgment)
+1. Bare Godot 3.5 project with GodotSteam installed. Init Steam at startup.
+2. Copy these `.gd` files to `res://net/` (matches the preload paths). When later integrated into the mod, repath preloads to `res://mods-unpacked/IanGavilan-Sprout/net/`.
+3. Scene = a Node2D running `spike_harness.gd`. Run on TWO machines. One presses H to host, the other joins (wire the join to a Steam invite/overlay; see the VERIFY note in `transport.gd`).
+4. Judge PASS/KILL by feel and the HUD numbers, per `../../05_AI_Pipeline/Handoff/CURRENT_TASK.md`.
+
+## Still remaining
+- **RUN it** on two machines and judge PASS/KILL. Cannot be done from a design/AI session (no two machines, no human perception of "smooth"). This is the real gate.
+- **After PASS only:** a `brotato_provider.gd` that backs the same `sync.gd` provider interface with real Brotato entities (via ModLoader script extensions). Needs the decompile for real class/method names.
