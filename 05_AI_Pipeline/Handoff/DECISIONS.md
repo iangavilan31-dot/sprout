@@ -10,6 +10,15 @@ Every real choice is recorded here so context is never lost between sessions or 
 > [!important] Entries marked **NEEDS IAN** are provisional defaults the producer chose to keep moving. Confirm or override them at Phase 0 review.
 
 ---
+### ADR-012: Healer archetype is the "Medic" (strong partner heal, weak self-heal, overheal to shield)
+**Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+The healer heals the partner strongly and itself weakly, so it is useless solo and essential in a duo; overheal converts to a decaying shield so it always has a job. Chosen to make healing "permission for the partner to be aggressive" (pillar 3) rather than a selfish sustain-solo pick. Must stay visually/thematically distinct from vanilla's Doctor. Spec: [[Medic_Healer]], Pillar PASS. Alternates Chaplain/Nurse/Gardener await Ian.
+
+### ADR-011: Tank archetype is the "Anchor" (taunt + Guard damage-redirect for the partner)
+**Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
+The tank spends its defense on the partner: a taunt pulls enemy targeting off the partner, and Guard redirects a capped share of the partner's incoming damage onto the tank. Low damage and slow, so it cannot carry and is meaningless solo. Chosen over a purely self-tanky bruiser because self-tanking is not a co-op mechanic (fails pillar 1). Spec: [[Anchor_Tank]], Pillar PASS. Flagged anti-synergy: two low-damage kits (Anchor + Medic/Conduit, no carry) cannot kill; the combined build readout must surface it. Alternates Aegis/Bastion/Warden await Ian.
+
+---
 ### ADR-010: Phase 1 co-op-exclusive enemy is the "Bulwark" (facing-based flank puzzle)
 **Date:** 2026-07-04 (session 05, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
 For the Phase 1 slice's one co-op enemy we chose a **shielded advancer that always faces the nearest player**: alone you are stuck in front of its shield, together you pincer its exposed back. Chosen over alternatives (a latch/grab enemy, a linked healing pair, a shared-health two-lever enemy) because it expresses "two brains, one run" as a single readable rule, degrades gracefully solo (reduction, not immunity, so it never soft-locks), and pairs naturally with the Conduit (bait) and revive (greedy flanks feed rescues). Spec: [[Bulwark_Flanker]], Pillar Test PASS. Name "Bulwark" is a default; alternates Shieldbug/Sentinel/Turtle await Ian.
