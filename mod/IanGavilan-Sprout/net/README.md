@@ -11,6 +11,8 @@ The netcode model (transport, host authority, own-potato prediction, remote inte
 - `transport.gd` — GodotSteam P2P: lobby, session accept, send/recv on 2 channels. WRITTEN, UNTESTED. Verify every `Steam.*` signature against your installed GodotSteam version (targets the classic P2P API).
 - `sync.gd` — host-authoritative sync engine, game-agnostic via a provider object. Host owns truth and sends 15 Hz snapshots; client predicts its own potato and interpolates remotes. WRITTEN, logic reviewable.
 - `spike_harness.gd` — STANDALONE runnable dummy arena (120 chasers + 2 potatoes) that implements the provider and draws a bandwidth HUD. WRITTEN, UNTESTED.
+- `reconcile.gd` — own-potato reconciliation math (deadzone / ease / snap, "nudge never snap"). Pure math, reviewable; realizes `02_Design/Systems/Movement_And_Feel.md`. Not yet wired into `sync.gd` (`sync.gd`'s `reconcile_local` provider hook is where it plugs in; the harness can adopt it at the RUN).
+- `snapshot.gd` — snapshot schema + delta compression (send only new/moved rows vs the last acked base). Pure logic, reviewable; realizes the delta note in `protocol.gd`. Delta safety needs an acked base / periodic keyframe, left as a transport concern for the RUN.
 
 ## How to RUN (this is the GATE 0 judgment)
 1. Bare Godot 3.5 project with GodotSteam installed. Init Steam at startup.
