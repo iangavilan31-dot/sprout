@@ -11,4 +11,4 @@ Specs for everything we build. Each spec uses a template from [[06_Templates]] a
 - `Content/` — items, weapons, enemies, bosses → [[_Content_Index]]
 - `UX/` — screen and HUD specs → [[_UX_Index]]
 
-Empty during Phase 0. Fills starting with the Phase 1 vertical slice.
+Phases 1 to 4 are now fully specced (design-ahead `/build` track, all Pillar-PASS): see each sub-index for the list. Implementation is gated on GATE 0 ([[STATE]]).
