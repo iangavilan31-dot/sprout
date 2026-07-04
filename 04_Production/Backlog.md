@@ -13,13 +13,13 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 1. **Revive loop v1** — specced + Pillar Test PASS: [[Revive_System]] (`02_Design/Systems/Revive_System.md`). Transport-agnostic design; implementation waits on GATE 0 resolving.
 2. **Conduit (support archetype) v1** — specced + Pillar Test PASS: [[Conduit_Support]] (`02_Design/Archetypes/Conduit_Support.md`). Offensive stats flow down a Link into the partner; weak solo. Transport-agnostic; implementation waits on GATE 0.
 3. **Bulwark (co-op-exclusive enemy) v1** — specced + Pillar Test PASS: [[Bulwark_Flanker]] (`02_Design/Content/Bulwark_Flanker.md`). Always faces the nearest potato; two players pincer its exposed back. Transport-agnostic; implementation waits on GATE 0.
+4. **Item Trading v1** — specced + Pillar Test PASS: [[Item_Trading]] (`02_Design/Systems/Item_Trading.md`). Shop-phase weapon trading between players. Transport-agnostic; implementation waits on GATE 0.
 
 > [!note] Phase 1 vertical-slice DESIGN is now complete: revive + one support archetype + one co-op enemy are all specced and PASS. Implementation of all three is gated on GATE 0 (the netcode RUN). The three specs teach each other (Conduit baits, partner flanks the Bulwark, greed feeds a revive).
 
 ## Next up (design-ahead track, Phase 2 to 4, to be specced)
 Per the `/build` goal, keep designing ahead of the blocked netcode RUN. Depth-first, one polished spec at a time:
-1. **Item trading** system (Phase 2, [[System_Spec]]).
-2. **Shared-shop decisions** system (Phase 2, extends vanilla's shared purse, see [[Brotato_Reference]]).
+1. **Shared-shop decisions** system (Phase 2, extends vanilla's shared purse, see [[Brotato_Reference]]).
 3. **Shared-progression** extensions (Phase 2).
 4. **Host-authority contract** doc (design contract: authoritative vs predicted vs reliable vs lossy).
 5. **Movement and feel / prediction model** doc (own potato feels instant).
