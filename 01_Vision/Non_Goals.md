@@ -9,7 +9,7 @@ Explicit anti-scope. Naming these protects the project from drift. Each has a re
 
 | Non-goal | Why not |
 |---|---|
-| **True online netcode** | Infeasible and fragile as a mod; Remote Play already covers online by mirroring the shared screen. See [[Scope]]. |
+| ~~True online netcode~~ **(NOW IN SCOPE)** | Overridden 2026-07-04 (ADR-005 in [[DECISIONS]]): Ian chose true online co-op. This is no longer a non-goal, it is the target. See [[Scope]]. |
 | **Solo rebalance** | We do not touch the solo experience. Our content is co-op-gated so vanilla solo stays pristine. |
 | **Total conversion** | This is an evolution of Brotato, not a new game. If it stops reading as Brotato, we have failed pillar 4. |
 | **Content quantity race** | We are not trying to out-number vanilla. Fewer, flawless additions beat a large mediocre pile. |

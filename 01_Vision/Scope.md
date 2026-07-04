@@ -6,13 +6,13 @@ status: living
 # Scope
 
 ## The one scope decision that shapes everything
-**Target: native local shared-screen co-op, 2 players as the design center (support up to 4 where it comes for free).**
+**Target: true online co-op, 2 players as the design center (support up to 4 where it comes for free).** Updated 2026-07-04 (ADR-005 in [[DECISIONS]]). The original shared-screen-only assumption was overridden by Ian.
 
-Rationale (confirmed via research): base Brotato ships local shared-screen co-op for up to 4 with a shared economy and shared XP. There is no true online mode; players go "online" through Steam Remote Play Together or Parsec, which stream the host's screen. Building real netcode into a ModLoader mod is a massive, fragile undertaking (see the community "Brotatogether" mod, still unstable years in).
+Context: base Brotato ships local shared-screen co-op (shared economy and XP) and has no native online mode; Remote Play and Parsec only stream the host screen. Real netcode in a Godot 3.5 ModLoader mod is a large, higher-risk undertaking (see the community "Brotatogether" mod, still unstable years in). Ian accepts that risk: online is the goal.
 
-**Therefore online netcode is a [[Non_Goals|non-goal]].** We design for shared screen. Because Remote Play mirrors the host screen, everything we build for couch co-op automatically works "online" too, for free. This is a feature, not a compromise: it means our readability work benefits remote players directly.
+**Implications:** netcode is now the central technical challenge. [[Tech_Architecture]] and [[Code_Standards]] must define the networking model (host authority, state sync, latency handling, drop-in/out) before Phase 1 content. Shared-screen and Remote Play may remain a fallback, but they are no longer the design center. The archived `brotato-coop-expansion` vault already sketched a host-authoritative ENet approach and is a useful reference.
 
-> [!warning] This is a locked assumption. If Ian wants true online, that is a different project with a different budget. Flag it in [[DECISIONS]] before changing.
+> [!warning] Netcode feasibility is unproven in this stack. A netcode spike should gate Phase 1: prove two machines can share one authoritative game state at playable latency before building content on top of it.
 
 ## In scope (the expansion)
 - Co-op-aware **shop and shared decision making** (see [[Systems]])

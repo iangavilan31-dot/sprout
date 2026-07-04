@@ -1,2 +1,9 @@
 .obsidian/workspace*
 .DS_Store
+
+# secrets: never commit API keys or env files
+.env
+.env.*
+*.key
+secrets*
+*.secret
