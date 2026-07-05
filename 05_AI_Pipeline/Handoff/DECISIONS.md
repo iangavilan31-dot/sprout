@@ -10,6 +10,11 @@ Every real choice is recorded here so context is never lost between sessions or 
 > [!important] Entries marked **NEEDS IAN** are provisional defaults the producer chose to keep moving. Confirm or override them at Phase 0 review.
 
 ---
+### ADR-015: Build on vanilla `CoopService`; the decompile is our source of truth (de-risks GATE 0)
+**Date:** 2026-07-04 (implementation session, decompile study) · **Status:** Accepted
+Reading the real decompiled source (`../brotato-shop-advisor/decomp/Brotato`, game v1.1.15.4) established two facts the prior vault under-weighted: (1) **Brotato already ships native local co-op** (`singletons/coop_service.gd`, up to 4 players, per-player colors, shared economy, per-player `RunData`), and (2) content is added through a **native mod API** (`ItemService.add_mod_item`) plus data-driven `Effect` resources, not by editing vanilla. Consequences: the online-netcode task (GATE 0) is reframed as "network inputs + reconcile state **on top of** existing vanilla co-op," not "build co-op from scratch," and the shared-screen KILL fallback is essentially free because it is vanilla. This lowers the central technical risk. It also invalidated the old "measure vanilla, do not guess" TODO list: the real numbers (base speed 450 px/s, the 14 stat keys, tier/player colors, resource schemas) are now read from source into [[Brotato_Reference]]. Going forward the decompile, not memory or assumption, is the authority for any vanilla fact. Does not change ADR-005 (online is still the target); it makes it cheaper and safer.
+
+---
 ### ADR-014: Second co-op enemy is the "Clinger" (latcher; only the partner can free you)
 **Date:** 2026-07-04 (session 06, design-ahead) · **Status:** Accepted (design), name provisional pending Ian
 A fast leaper that latches onto one potato and can only be removed by the partner's fire (the victim's own auto-aim cannot reach its own back). Chosen as the defensive mirror of the Bulwark (positioning together on offense vs watching backs on defense) and to reinforce the rescue fantasy. Degrades gracefully solo (timed detach, never an unremovable soft-lock). Spec: [[Clinger_Latcher]], Pillar PASS. Alternates Leech/Latcher/Barnacle await Ian.
