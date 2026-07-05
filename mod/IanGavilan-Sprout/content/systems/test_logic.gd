@@ -13,7 +13,8 @@ extends SceneTree
 #     godot --path <project> --no-window -s res://content/systems/test_logic.gd
 # (Godot 3.5 uses --no-window; --headless is the 4.x spelling.)
 # Exit code == number of failed assertions (0 = all green).
-# VERIFIED: 23/23 pass in Godot 3.6.stable (2026-07-05).
+# VERIFIED: 63/63 pass in Godot 3.6.stable (2026-07-05). Covers link / guard /
+# mend / synergy / revive / bulwark / clinger pure logic.
 #
 # These tests are also the written self-review: each case states the hand-traced
 # expected value, so the reconcile hand-off logic is reviewable by reasoning.
@@ -29,6 +30,8 @@ func _init() -> void:
 	var M = _load_logic("mend_logic.gd")
 	var S = _load_logic("synergy_logic.gd")
 	var R = _load_logic("revive_logic.gd")
+	var B = _load_logic("bulwark_logic.gd")
+	var C = _load_logic("clinger_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -45,6 +48,10 @@ func _init() -> void:
 		_test_synergy(S)
 	if R != null:
 		_test_revive(R)
+	if B != null:
+		_test_bulwark(B)
+	if C != null:
+		_test_clinger(C)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -197,7 +204,49 @@ func _test_revive(R) -> void:
 	_expect(R.wave_end_state(R.DOWNED) == R.DOWNED, "wave end leaves other states unchanged")
 
 
+# --- BulwarkLogic (co-op enemy pincer verb) -----------------------------------
+func _test_bulwark(B) -> void:
+	# Nearest facing target, deterministic tie-break to lowest index.
+	_expect(B.nearest_index(Vector2.ZERO, { 1: Vector2(10, 0), 2: Vector2(3, 0) }) == 2, "faces the nearest potato")
+	_expect(B.nearest_index(Vector2.ZERO, {}) == -1, "no players -> -1 (holds last facing)")
+	_expect(B.nearest_index(Vector2.ZERO, { 2: Vector2(5, 0), 1: Vector2(-5, 0) }) == 1, "equal distance breaks to lowest index")
+
+	# Capped turn: cannot snap; moves at most turn_rate*delta along the short arc.
+	var f = B.step_facing(0.0, PI / 2.0, PI, 0.1)  # max step 0.314 rad
+	_expect(_approxf(f, 0.314, 0.01), "turn is capped (18deg step toward 90deg)")
+	# Snaps to target once within a step.
+	_expect(_approxf(B.step_facing(0.0, 0.1, PI, 1.0), 0.1), "snaps to target within one step")
+	# Shortest arc: from +0.1 toward -0.1 goes negative, not the long way around.
+	_expect(B.step_facing(0.1, -0.1, PI, 1.0) < 0.1, "turns along the shortest arc")
+
+	# Front arc is reduced (the shield), the exposed back is full (the flank).
+	_expect(B.is_front_hit(0.0, 0.0, 120.0), "dead-front hit is a front hit")
+	_expect(not B.is_front_hit(0.0, PI, 120.0), "hit from behind is not a front hit")
+	_expect(_approxf(B.damage_multiplier(0.0, 0.0, 120.0, 80.0), 0.2), "front hit takes 20%% (80%% reduced)")
+	_expect(_approxf(B.damage_multiplier(0.0, PI, 120.0, 80.0), 1.0), "back hit takes full damage")
+	_expect(_approxf(B.damage_multiplier(0.0, PI, 120.0, 80.0, 50.0), 1.5), "back bonus makes the flank juicier")
+
+
+# --- ClingerLogic (co-op enemy back-watch verb) -------------------------------
+func _test_clinger(C) -> void:
+	# Leaps onto the nearest un-clung candidate.
+	_expect(C.pick_latch_target(Vector2.ZERO, { 0: Vector2(9, 0), 1: Vector2(2, 0) }) == 1, "latches the nearest free player")
+	# One-per-player: an already-clung player is not a valid latch target.
+	_expect(C.can_latch(1, {}), "a free player can be latched")
+	_expect(not C.can_latch(1, { 1: true }), "an already-clung player cannot be re-latched")
+	# The defining co-op rule: partner frees you, your own weapons cannot.
+	_expect(C.can_remove(0, 1), "the partner (different index) can knock it off")
+	_expect(not C.can_remove(1, 1), "the victim cannot remove it from their own back")
+	# Solo fail-soft: detaches on a timer, never a soft-lock.
+	_expect(C.should_detach_solo(6.0, 5.0, true), "solo victim is released after the detach timer")
+	_expect(not C.should_detach_solo(6.0, 5.0, false), "in co-op it does NOT auto-detach (partner must free)")
+
+
 # --- helpers ------------------------------------------------------------------
+func _approxf(a: float, b: float, eps := 0.01) -> bool:
+	return abs(a - b) <= eps
+
+
 func _has_id(items: Array, id: String) -> bool:
 	for it in items:
 		if it["id"] == id:

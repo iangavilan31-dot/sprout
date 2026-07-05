@@ -5,7 +5,7 @@ status: draft
 ---
 # Enemy Spec — Bulwark
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 1 · **Owner:** Director · **id:** `sprout_enemy_bulwark`
+**Status:** pincer VERB logic IMPLEMENTED + verified headless (2026-07-05); enemy scene/AI/art genuinely gated · **Phase:** 1 · **Owner:** Director · **id:** `sprout_enemy_bulwark`
 
 > Transport-agnostic. Online adds only that the Bulwark's position, facing, and damage resolution are host-authoritative (the host owns which player it faces and how much damage each hit deals); clients interpolate its position and render its facing from snapshots. The player-facing puzzle is identical shared-screen or online. This is the co-op-exclusive enemy of the Phase 1 vertical slice.
 
@@ -69,5 +69,7 @@ Per-player-aware, never assume player 0: the "nearest player" query iterates all
 - [ ] Solo degrades gracefully: a lone player can still kill it (slowly), never soft-locked.
 - [ ] Nearest-player targeting iterates all players and is deterministic (verified in an actual 2-player session, not P1 only); all-players-downed does not error.
 
-## Implementation notes (for after GATE 0 resolves)
-Add via ContentLoader as a new enemy (do not edit vanilla enemy files). Behavior is cleanest as a script extension on the vanilla enemy AI/movement base: override the target-selection to "nearest live player" and add the capped-turn facing and the front-arc damage gate on the damage-taken path (annotate `# VANILLA-COUPLING:` and `# CO-OP:`). Damage reduction is a function of hit angle vs facing, computed once, host-authoritative online. Do not build until GATE 0 resolves; this spec is design-ahead value.
+## Implementation status (updated 2026-07-05)
+The pincer VERB (the geometry that IS the puzzle) is built + verified; the enemy shell is genuinely gated.
+- **Built + verified:** `content/systems/logic/bulwark_logic.gd` — `nearest_index` (who it faces, deterministic tie-break), `step_facing` (capped short-arc turn, the window that lets a duo spin it), `is_front_hit` / `damage_multiplier` (front arc reduced, exposed back full + optional bonus). Headless-tested (in `test_logic.gd`).
+- **Still gated (needs the editor/AI/art):** the enemy `.tscn` scene, the script extension on the vanilla enemy AI/movement base that drives target-selection + facing + the damage-taken gate from these functions, the silhouette art (bold front / soft back), and the 100+-enemy crowd-legibility acceptance test. The runtime is a thin driver over the verified geometry.

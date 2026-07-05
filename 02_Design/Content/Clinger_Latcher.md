@@ -5,7 +5,7 @@ status: draft
 ---
 # Enemy Spec — Clinger
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **id:** `sprout_enemy_clinger` · **Phase:** 4
+**Status:** latch VERB logic IMPLEMENTED + verified headless (2026-07-05); enemy scene/AI/art + clung UI genuinely gated · **id:** `sprout_enemy_clinger` · **Phase:** 4
 
 > Transport-agnostic. Online: the latch state, who is latched, the drain, and removal are host-authoritative; clients render the clung indicator and the partner prompt from snapshots/events. Player-facing design is identical.
 
@@ -59,5 +59,7 @@ Fill an [[Asset_Request]]; follow [[Asset_Pipeline]]. Silhouette intent: a small
 - [ ] One Clinger per player max; a second targets the free partner (per-player, never assume player 0). Verified in a real 2-player session.
 - [ ] Reads as a vanilla enemy next to vanilla peers (naive-viewer check).
 
-## Implementation notes (for after GATE 0 resolves)
-Add via ContentLoader. Latch is a state on the enemy referencing a victim player id; the "partner can remove, self cannot" rule checks damage-source player id vs victim id (iterate players, never assume 0). Host-authoritative online: host owns latch/drain/removal and sends reliable latch + free events. Solo-detach timer guards the fail-soft. Annotate `# VANILLA-COUPLING:` / `# CO-OP:`. Do not build until GATE 0 resolves.
+## Implementation status (updated 2026-07-05)
+The latch VERB (the coordination rulebook) is built + verified; the enemy shell + clung UI are genuinely gated.
+- **Built + verified:** `content/systems/logic/clinger_logic.gd` — `pick_latch_target` (nearest un-clung), `can_latch` (one per player), `can_remove` (partner frees you, your own weapons cannot: source id != victim id), `should_detach_solo` (solo fail-soft timer, never a soft-lock). Headless-tested (in `test_logic.gd`).
+- **Still gated (needs the editor/AI/art):** the enemy `.tscn` + leap AI, the drain/slow application, the clung-marker + partner-prompt + screen-edge-arrow UI (scenes/art), and the 2-player verification. The runtime references these functions for its latch/removal decisions.
