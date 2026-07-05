@@ -34,6 +34,20 @@ const STAT_SPEED := "stat_speed"
 const STAT_LUCK := "stat_luck"
 const STAT_HARVESTING := "stat_harvesting"
 
+# Tiers (ItemParentData.Tier enum): COMMON=0, UNCOMMON=1, RARE=2, LEGENDARY=3.
+const TIER_COMMON := 0
+const TIER_UNCOMMON := 1
+
+# Co-op item ids (must match content/systems/coop_items.gd).
+const ID_BUDDY_SYSTEM := "sprout_item_buddy_system"
+const ID_GUARDIAN_INSTINCT := "sprout_item_guardian_instinct"
+const ID_SECOND_WIND := "sprout_item_second_wind"
+
+const DISPLAY_EFFECT_PATH := "res://mods-unpacked/IanGavilan-Sprout/content/effects/coop_display_effect.gd"
+# Placeholder icon so items render without a crash before real art lands (art is
+# asset-gated). VISUAL TODO: replace with Sprout icons (see Art_Prompt_Sheets).
+const PLACEHOLDER_ICON := "res://items/stats/empty.png"
+
 var _dbg = null  # FuncRef supplied by the coordinator
 
 
@@ -43,20 +57,73 @@ func register_all(dbg_funcref = null) -> int:
 		_log("ItemService/ProgressData not available; aborting registration")
 		return -1
 
+	_register_effect_classes()
+
 	var count := 0
 	count += _register_items(_build_items())
 	# Weapons, characters, and enemies are added here as their data + scenes land.
-	# (Characters register as data now; their signature co-op effect behaviors and
-	# weapon/enemy scenes are wired per-spec. See content/ subfolders.)
+	# Characters can register as data (stat biases) now; their signature co-op
+	# effect behaviors and the weapon/enemy scenes are editor/2p-gated (see STATE).
 	return count
 
 
+# Register our custom Effect subclasses so a saved run can re-instantiate them
+# (ItemParentData.deserialize matches ItemService.effects by get_id()).
+func _register_effect_classes() -> void:
+	var cls = load(DISPLAY_EFFECT_PATH)
+	if cls == null:
+		_log("coop_display_effect.gd failed to load; save/continue of co-op items may lose tooltips")
+		return
+	# Only add once (idempotent across re-inits).
+	for e in ItemService.effects:
+		if e != null and e.has_method("get_id") and e.get_id() == "sprout_coop_display":
+			return
+	ItemService.effects.push_back(cls.new())
+
+
 # --- item building ------------------------------------------------------------
-# Filled from 02_Design/Content/Coop_Items_Set_1.md. Each entry is a real
-# ItemData built in code. Pure-stat items use plain Effect resources; items with
-# a co-op-only behavior attach a custom Effect subclass from content/effects/.
+# From 02_Design/Content/Coop_Items_Set_1.md. Each is a real ItemData. These
+# three have CONDITIONAL buffs, so their behavior is driven by CoopItemsSystem at
+# runtime; the ItemData carries only identity + a display-only tooltip effect.
 func _build_items() -> Array:
-	return []
+	var items := []
+	items.append(_make_coop_item(
+		ID_BUDDY_SYSTEM, "Buddy System", TIER_COMMON, 8,
+		"+15% Damage while close to your partner."))
+	items.append(_make_coop_item(
+		ID_SECOND_WIND, "Second Wind", TIER_UNCOMMON, 20,
+		"After your partner revives you, gain +25% Attack Speed for the rest of the wave."))
+	items.append(_make_coop_item(
+		ID_GUARDIAN_INSTINCT, "Guardian Instinct", TIER_UNCOMMON, 20,
+		"+20% Speed while your partner is below 30% HP."))
+	return items
+
+
+func _make_coop_item(id: String, display_name: String, tier: int, value: int, tooltip: String):
+	var item = ItemData.new()
+	item.my_id = id
+	# Force the id hash now: add_mod_item reads my_id_hash immediately, but the
+	# vanilla _init generates it via call_deferred (would still be empty here).
+	item.my_id_hash = Keys.generate_hash(id)
+	item.name = display_name
+	item.tier = tier
+	item.value = value
+	item.max_nb = -1
+	item.unlocked_by_default = true
+	item.can_be_looted = true
+	item.is_lockable = true
+	item.tags = []
+	item.item_appearances = []
+	item.icon = load(PLACEHOLDER_ICON)
+
+	var display = load(DISPLAY_EFFECT_PATH)
+	if display != null:
+		var eff = display.new()
+		eff.setup(tooltip)
+		item.effects = [eff]
+	else:
+		item.effects = []
+	return item
 
 
 func _register_items(items: Array) -> int:

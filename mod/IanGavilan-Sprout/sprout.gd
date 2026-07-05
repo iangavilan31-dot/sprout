@@ -14,11 +14,27 @@ extends Node
 
 const DBG_PATH := "user://sprout_debug.log"
 
+const COOP_ITEMS_SCRIPT := "res://mods-unpacked/IanGavilan-Sprout/content/systems/coop_items.gd"
+
 var content_registered := false
 
 
 func _ready() -> void:
 	_register_content()
+	_add_coop_items_system()
+
+
+# Parks the CoopItemsSystem at .../Sprout/CoopItems so the player.gd extension can
+# find it by a stable path and register each spawned player.
+func _add_coop_items_system() -> void:
+	var script = load(COOP_ITEMS_SCRIPT)
+	if script == null:
+		_dbg("coop_items.gd failed to load; co-op item buffs inactive")
+		return
+	var node = script.new()
+	node.name = "CoopItems"
+	add_child(node)
+	_dbg("CoopItems system online")
 
 
 func _register_content() -> void:

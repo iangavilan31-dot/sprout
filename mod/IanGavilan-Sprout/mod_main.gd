@@ -34,7 +34,7 @@ var extensions_dir_path := ""
 # file is skipped, not fatal, so an in-progress mod still loads (fail soft).
 # Populated as each solo-safe extension lands (see 02_Design + Code_Standards).
 const SCRIPT_EXTENSIONS := [
-	# "entities/units/player/player.gd",   # revive/downed hooks (Phase 1, gated on GATE 0)
+	"entities/units/player/player.gd",   # registers each player with CoopItemsSystem
 ]
 
 
