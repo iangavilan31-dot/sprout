@@ -73,5 +73,5 @@ Then, in order:
 - Specs completed (design-ahead, Pillar PASS): **17**. See [[Backlog]] Ready.
 - Design-ahead track: **COMPLETE**.
 - **Implementation (through session 08):** mod skeleton + Co-op Items Set 1 (3 items) + **7 pure-logic system/content modules** (link, guard, mend, synergy, revive, bulwark, clinger) + **3 additive runtime nodes** (Conduit Link, Medic Mend, Team Synergy) + the coordinator fan-out.
-- **Verification:** `content/systems/test_logic.gd` = **63/63** pass and `net/test_net.gd` = **22/22** pass in Godot; all 10 Brotato-facing scripts parse-verified. All runtime code is UNRUN against real autoloads (needs first boot) and dormant until character registration.
+- **Verification:** `content/systems/test_logic.gd` = **63/63** (pure logic) and `net/test_net.gd` = **22/22** in Godot; all 10 Brotato-facing scripts parse-verified; and `content/systems/test_runtime/` = **8/8** — a stub-autoload smoke test proving the runtime WIRING (fan-out → tick → correct `TempStats`/heal/synergy calls), not just the math. First boot against real autoloads is still the authoritative check; runtimes stay dormant until character registration.
 - **Buildable-now pure-logic runway: essentially spent.** Remaining backlog is genuinely gated (combat-flow interception, scenes, UX surfaces, character registration, art, GATE 0).
