@@ -13,6 +13,7 @@ The netcode model (transport, host authority, own-potato prediction, remote inte
 - `spike_harness.gd` — STANDALONE runnable dummy arena (120 chasers + 2 potatoes) that implements the provider and draws a bandwidth HUD. WRITTEN, UNTESTED.
 - `reconcile.gd` — own-potato reconciliation math (deadzone / ease / snap, "nudge never snap"). Pure math, reviewable; realizes `02_Design/Systems/Movement_And_Feel.md`. Not yet wired into `sync.gd` (`sync.gd`'s `reconcile_local` provider hook is where it plugs in; the harness can adopt it at the RUN).
 - `snapshot.gd` — snapshot schema + delta compression (send only new/moved rows vs the last acked base). Pure logic, reviewable; realizes the delta note in `protocol.gd`. Delta safety needs an acked base / periodic keyframe, left as a transport concern for the RUN.
+- `test_net.gd` — headless unit tests for the four pure-logic files above (quantize/framing, interpolation, reconcile deadzone/ease/snap, snapshot delta+apply). No Steam, no Brotato, no window. Run: `godot --headless -s res://net/test_net.gd` (from the spike project, where these sit at `res://net/`; `snapshot.gd` preloads `res://net/protocol.gd`, so use that layout). Exit code = failed assertions (0 = green). These double as the written self-review of the "reviewable by reasoning" logic.
 
 ## How to RUN (this is the GATE 0 judgment)
 1. Bare Godot 3.5 project with GodotSteam installed. Init Steam at startup.
