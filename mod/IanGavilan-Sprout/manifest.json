@@ -1,12 +1,21 @@
 {
-  "name": "Sprout",
-  "namespace": "IanGavilan",
-  "version_number": "0.0.1",
-  "description": "Cooperative expansion for Brotato. Codename Sprout.",
-  "website_url": "",
-  "dependencies": [],
-  "extra": {
-    "godot_version": "3.5",
-    "note": "Confirm exact ModLoader manifest fields against the installed ModLoader fork before first load. Rename namespace to Ian's author slug."
-  }
+	"name": "Sprout",
+	"namespace": "IanGavilan",
+	"version_number": "0.0.1",
+	"description": "Cooperative expansion for Brotato (codename Sprout, shipping name Cotato). Co-op-first items, archetypes, a combo weapon, co-op enemies, and a cooperative boss, built on Brotato's native co-op. Targets true online co-op with local shared-screen as the fallback.",
+	"website_url": "",
+	"dependencies": [],
+	"extra": {
+		"godot": {
+			"authors": ["IanGavilan"],
+			"compatible_mod_loader_version": ["6.2.0"],
+			"compatible_game_version": ["1.1.15.4"],
+			"incompatibilities": [],
+			"load_before": [],
+			"optional_dependencies": [],
+			"tags": ["Content", "Gameplay"],
+			"config_defaults": {},
+			"config_schema": {}
+		}
+	}
 }
