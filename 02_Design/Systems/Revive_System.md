@@ -5,7 +5,7 @@ status: draft
 ---
 # System Spec — Revive Loop v1
 
-**Status:** designed; PASS. Implementation is genuinely game-gated (death-flow interception + downed entity/UI + 2-player verify), not merely GATE-0-gated. See the anchor below. · **Phase:** 1 · **Owner:** Director
+**Status:** state-machine LOGIC IMPLEMENTED + verified headless (2026-07-05); the RUNTIME (death-flow interception + downed entity/UI + 2-player verify) stays genuinely game-gated (ADR-016). See the anchor + implementation status below. · **Phase:** 1 · **Owner:** Director
 
 > Transport-agnostic. This design is identical whether the game ships online (ADR-005) or falls back to shared-screen. Online adds only that the state changes are host-authoritative reliable events; the player-facing design does not change. Written now because content design is not blocked by the netcode RUN.
 
@@ -72,5 +72,10 @@ Per-player (never assume player 0): `state` enum, `bleed_out_remaining: float`, 
 - [ ] Downed marker, off-screen arrow, and channel bar are readable with 100+ enemies present.
 - [ ] Distinct, twinned audio + visual cues for down, channel, success, and bleed-out warning.
 
-## Implementation notes (for after GATE 0 resolves)
+## Implementation status (updated 2026-07-05)
+Split honestly per the developer-judgment rule: the bug-prone STATE MACHINE is pure logic and is built + tested now (like the netcode); the parts that touch the game are correctly still gated.
+- **Built + verified:** `content/systems/logic/revive_logic.gd` — the full DOWNED / REVIVING / DEAD_THIS_WAVE / party-wipe state machine, the wave-band tuning (`bleed_out_for_wave`, `channel_time_for_wave`), `return_hp` (40%, min 1), the bleed-out-vs-channel race (`tick_downed`: channel accumulates only while a reviver is in range and pauses without resetting; revive completion beats a simultaneous bleed-out), party-wipe detection (`is_party_wipe` / `has_live_player`), and wave-end soft catch-up (`wave_end_state`). 14 headless cases in `content/systems/test_logic.gd` (45/45 total). One baked-in design decision flagged for Ian in the file header: the bleed-out clock keeps running during the channel (a genuine race); flipping to "channel pauses bleed-out" is a one-line change if playtests prefer it.
+- **Still genuinely game-gated (do NOT build blind — see the anchor above, ADR-016):** the ModLoader script extension that diverts 0 HP into DOWNED instead of vanilla death (`main.gd` `_on_player_died` / the player `died` signal), the downed-body entity + visual (scene + art), the hold-to-revive channel/marker/arrow UI (scenes), the audio cues, and the 2-player verification. When built live, that runtime is a thin driver over this verified state machine (feed it `delta` + `reviver_in_range`, apply the returned state).
+
+## Implementation notes (original, for the gated runtime)
 Hook player death via a ModLoader script extension on the vanilla player/health path to divert 0 HP into DOWNED instead of death (annotate `# VANILLA-COUPLING:`). Add a revive interaction area. Keep all state per-player. Do not edit vanilla files.

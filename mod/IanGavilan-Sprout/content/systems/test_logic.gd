@@ -28,6 +28,7 @@ func _init() -> void:
 	var G = _load_logic("guard_logic.gd")
 	var M = _load_logic("mend_logic.gd")
 	var S = _load_logic("synergy_logic.gd")
+	var R = _load_logic("revive_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -42,6 +43,8 @@ func _init() -> void:
 		_test_mend(M)
 	if S != null:
 		_test_synergy(S)
+	if R != null:
+		_test_revive(R)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -153,6 +156,45 @@ func _test_synergy(S) -> void:
 	_expect(_has_id(warn, "no_kill_button"), "conduit + medic (no carry) -> No Kill Button warning")
 	# A pair WITH a carry does not warn.
 	_expect(S.team_warnings(conduit, as_carry).size() == 0, "a pair with a carry raises no warning")
+
+
+# --- ReviveLogic (Revive loop state machine) ----------------------------------
+func _test_revive(R) -> void:
+	# Wave-band tuning (spec table).
+	_expect(R.bleed_out_for_wave(3) == 20.0 and R.bleed_out_for_wave(8) == 15.0 and R.bleed_out_for_wave(15) == 10.0, "bleed-out bands 20/15/10")
+	_expect(R.channel_time_for_wave(3) == 2.0 and R.channel_time_for_wave(8) == 2.5 and R.channel_time_for_wave(15) == 3.0, "channel bands 2.0/2.5/3.0")
+	# Return HP: 40% of max, floored, min 1.
+	_expect(R.return_hp(100) == 40, "revive returns 40%% of 100 -> 40")
+	_expect(R.return_hp(1) == 1, "revive returns at least 1 HP")
+
+	# Reviver in range completes the channel -> ALIVE + revived.
+	var t1 = R.tick_downed(18.0, 1.8, 0.3, true, 2.0)
+	_expect(t1["revived"] and t1["state"] == R.ALIVE, "channel completes -> ALIVE + revived")
+
+	# No reviver, bleed-out expires -> DEAD_THIS_WAVE.
+	var t2 = R.tick_downed(0.1, 0.0, 0.2, false, 2.0)
+	_expect(t2["dead_this_wave"] and t2["state"] == R.DEAD_THIS_WAVE, "bleed-out expiry -> DEAD_THIS_WAVE")
+
+	# Reviver out of range: channel PAUSES (does not decay), state DOWNED.
+	var t3 = R.tick_downed(10.0, 1.0, 0.5, false, 2.0)
+	_expect(_approx(t3["channel_progress"], 1.0) and t3["state"] == R.DOWNED, "out of range pauses channel, stays DOWNED")
+
+	# Reviver in range but not yet done -> REVIVING (bleed still ticking = a race).
+	var t4 = R.tick_downed(10.0, 0.5, 0.3, true, 2.0)
+	_expect(t4["state"] == R.REVIVING and t4["bleed_remaining"] < 10.0, "in range mid-channel -> REVIVING, bleed still ticks")
+
+	# Race won on the wire: channel lands the same tick bleed-out would hit 0 -> revive wins.
+	var t5 = R.tick_downed(0.1, 1.9, 0.2, true, 2.0)
+	_expect(t5["revived"] and not t5["dead_this_wave"], "revive completion beats simultaneous bleed-out")
+
+	# Party wipe: no ALIVE player.
+	_expect(R.is_party_wipe([R.DOWNED, R.DEAD_THIS_WAVE]), "all-down -> party wipe")
+	_expect(not R.is_party_wipe([R.ALIVE, R.DOWNED]), "one alive -> not a wipe")
+	_expect(not R.has_live_player([R.REVIVING, R.DOWNED]), "a REVIVING player is not a live player")
+
+	# Wave-end soft catch-up.
+	_expect(R.wave_end_state(R.DEAD_THIS_WAVE) == R.ALIVE, "wave end auto-revives DEAD_THIS_WAVE")
+	_expect(R.wave_end_state(R.DOWNED) == R.DOWNED, "wave end leaves other states unchanged")
 
 
 # --- helpers ------------------------------------------------------------------
