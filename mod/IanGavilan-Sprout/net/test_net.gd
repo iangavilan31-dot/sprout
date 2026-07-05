@@ -10,9 +10,10 @@ extends SceneTree
 #
 # RUN (from a project where these files sit at res://net/, e.g. the GATE 0 spike
 # project, or the mod's unpacked dir):
-#     godot --headless -s res://net/test_net.gd
-# (in the mod layout: -s res://mods-unpacked/IanGavilan-Sprout/net/test_net.gd)
+#     godot --path <project> --no-window -s res://net/test_net.gd
+# (Godot 3.5 uses --no-window; --headless is the Godot 4.x spelling.)
 # Exit code == number of failed assertions (0 = all green).
+# VERIFIED: 22/22 pass in Godot 3.5.3-stable (2026-07-04).
 #
 # These tests are also the written self-review of the net/ logic the vault calls
 # "reviewable by reasoning": each case states the hand-traced expected value.

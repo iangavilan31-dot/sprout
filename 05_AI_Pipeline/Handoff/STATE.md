@@ -9,7 +9,7 @@ status: living
 
 **Last updated:** 2026-07-04 (session 07, implementation pivot)
 **Current phase:** Phase 0 + design-ahead complete. **Implementation has begun.** The earlier "everything waits on the dev box" framing was too broad (developer judgment, ADR-015/016): a real slice was buildable without the running game and is now built. Shipped this session: real vanilla-constant reference, the real mod skeleton, **Co-op Items Set 1 end-to-end**, and headless net/ tests. What remains genuinely needs the game/editor/art/2p.
-**Overall health:** 🟢 Design de-risked and ahead of code; first real content written. 🟡 The online netcode RUN is still the master gate for online play, but is de-risked (build on vanilla `CoopService`). 🟠 No code has been RUN yet (no Godot on this box); all mod code is written + self-reviewed but UNRUN.
+**Overall health:** 🟢 Design de-risked and ahead of code; first real content written; **the pure-logic netcode is now RUN and green** (Godot 3.5.3 downloaded to the scratchpad, `net/test_net.gd` = 22/22 pass). 🟡 The online netcode RUN (two machines + GodotSteam) is still the master gate for online play, but is de-risked (build on vanilla `CoopService`). 🟠 The mod *content* code (co-op items, skeleton) is still UNRUN because it needs the Brotato autoloads; first in-game boot is the next verification.
 
 ## Two parallel tracks
 - **Implementation track (now active):** the content pipeline is proven end-to-end with Co-op Items Set 1 (real `ItemData` + effect + runtime + player extension + registration, all decompile-accurate, fail-soft, UNRUN). Further content is either buildable-now (read-only/state-reading, via the established pattern) or gated (scenes, death-flow surgery, stat-pipeline, art, 2p) — see [[Backlog]] "Next up".
