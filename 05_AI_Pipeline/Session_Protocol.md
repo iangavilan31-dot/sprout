@@ -22,8 +22,13 @@ When starting fresh work:
 5. If it fails, cut it to [[99_Attic]] with a note, and pull the next item.
 
 ## Doing the work
-- **Design work:** produce/refine the spec. Do not write bulk code from the chat Director; that is the Engineer's job.
-- **Build work:** the Engineer implements strictly from [[CURRENT_TASK]], following [[Code_Standards]]. If the spec is wrong, stop and kick it back to the Director rather than improvising.
+> [!important] Implementation is the default. The vault is design-mature (see the Working priority block in [[00_START_HERE]] / `CLAUDE.md`). Prefer building a Ready spec over writing a new one. Only write a new spec when a buildable feature genuinely lacks one; never write a doc purely for completeness.
+
+The default loop: **read the vault -> pick the highest-priority buildable task -> code -> test -> fix -> update the docs it touched -> commit -> repeat.**
+
+- **Build work (the default):** implement from [[CURRENT_TASK]] / the top Ready [[Backlog]] item, following [[Code_Standards]], grounded in the real Brotato source (`brotato-shop-advisor/decomp/Brotato`, read-only reference). Self-review against the [[Design_Pillars]] and [[Player_Experience]] before committing.
+- **Developer judgment:** if the spec is inconsistent, outdated, or clearly worse than what the real game code shows is possible, **stop and fix the spec first**, then build. Do not improvise silently and do not build to a spec you know is wrong.
+- **Design work (only when needed):** produce/refine a spec when a buildable feature lacks one. Keep it to "enough to build confidently," then build.
 - **Art work:** follow [[Asset_Pipeline]] generate-review-integrate.
 
 ## Definition of done

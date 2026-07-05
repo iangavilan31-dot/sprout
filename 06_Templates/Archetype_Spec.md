@@ -30,6 +30,10 @@ type: template
 - [ ] Coordination [ ] Readability [ ] Story [ ] Seamlessness [ ] Simplicity
 **Result:**
 
+## Player Experience (see [[Player_Experience]])
+- **Emotion / The moment:** (the beat two friends retell) · **Satisfaction:** (the physical payoff)
+- [ ] Passes the [[Player_Experience#The Player Experience Test|Player Experience Test]]
+
 ## Acceptance criteria
 - [ ] Feels distinct from any vanilla character
 - [ ] A partner build clearly benefits

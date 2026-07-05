@@ -29,6 +29,13 @@ type: template
 - [ ] Simplicity
 **Result:** (pass / redesign / cut, with notes)
 
+## Player Experience (see [[Player_Experience]])
+- **Emotion:** (what feeling, and for whom: actor / partner / both)
+- **Satisfaction:** (the physical payoff: a sound, a pop, a screen-read, not just a number)
+- **The moment:** (name the beat two friends would retell)
+- **Instant legibility:** (understood the first time it happens, no tooltip)
+- [ ] Passes the [[Player_Experience#The Player Experience Test|Player Experience Test]]
+
 ## Acceptance criteria (testable in a 2-player run)
 - [ ] ...
 

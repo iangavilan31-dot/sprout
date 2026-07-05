@@ -19,6 +19,9 @@ type: template
 (Link [[Asset_Request]].)
 ## Pillar Test
 - [ ] Coordination [ ] Readability [ ] Story [ ] Seamlessness [ ] Simplicity → **Result:**
+## Player Experience (see [[Player_Experience]])
+- **Emotion / The moment:** (the near-death beat two friends retell) · **Satisfaction:** (the physical payoff)
+- [ ] Passes the [[Player_Experience#The Player Experience Test|Player Experience Test]]
 ## Acceptance criteria
 - [ ] Winnable and readable in a real 2-player run
 - [ ] Feels like it could be an official boss
