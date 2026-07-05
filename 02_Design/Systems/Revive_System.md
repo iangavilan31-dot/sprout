@@ -5,9 +5,16 @@ status: draft
 ---
 # System Spec — Revive Loop v1
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 1 · **Owner:** Director
+**Status:** designed; PASS. Implementation is genuinely game-gated (death-flow interception + downed entity/UI + 2-player verify), not merely GATE-0-gated. See the anchor below. · **Phase:** 1 · **Owner:** Director
 
 > Transport-agnostic. This design is identical whether the game ships online (ADR-005) or falls back to shared-screen. Online adds only that the state changes are host-authoritative reliable events; the player-facing design does not change. Written now because content design is not blocked by the netcode RUN.
+
+## Implementation anchor (from the decompile, 2026-07-04)
+This is a genuinely new mechanic, not a script-only layer, so it is correctly game-gated (ADR-016):
+- **Vanilla has no in-wave revive.** In co-op, `main.gd:_on_player_died(p_player, args)` hides the player's life bar and continues the run only while `_get_live_players()` is non-empty; a dead player is **out for the whole run**, and the run ends (`clean_up_room` + `reset_and_save_new_run_state`) only when every player is dead. So DOWNED does not exist in vanilla; we add it.
+- **Intercept point:** the player's `died` signal is wired in `main.gd` (`_players[i].connect("died", self, "_on_player_died")`, ~line 1416). To create DOWNED we must divert *before* the player counts as not-live: either extend `player.gd` death handling to enter a downed state instead of dying, or gate `_on_player_died` so the player is not treated as dead while a revive is possible. Reversing a completed vanilla death (freed node) is the trap to avoid; prefer preventing the death and simulating DOWNED.
+- **Live-player truth:** reuse `main._get_live_players()` / `RunData.is_coop_run` rather than a shadow count. Party-wipe = `_get_live_players()` empty, which already ends the run.
+- **Why the game is required to build (not just verify):** this needs death-flow surgery, a downed body visual/entity (scene + art), and a hold-to-revive prompt UI (scene). None are pure logic like the Co-op Items were, so writing it blind would be a liability. Build it live at the dev box.
 
 ## Purpose
 The signature co-op beat: a downed teammate you sprint across a field of enemies to save. Serves pillar 1 (coordination: you must physically reach them) and pillar 3 (stories: the near-death rescue is the moment players retell). This is the first system of the Phase 1 vertical slice.

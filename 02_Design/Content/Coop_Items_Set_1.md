@@ -5,7 +5,9 @@ status: draft
 ---
 # Item Spec — Co-op Items, Set 1
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 3 · **Owner:** Director
+**Status:** IMPLEMENTED (code written + self-reviewed, UNRUN pending a 2-player run). · **Phase:** 3 · **Owner:** Engineer
+
+> [!note] Implemented 2026-07-04 as the first real content, ahead of GATE 0. The buffs read vanilla co-op state directly (`RunData`, `TempStats`), so these items never actually needed the netcode gate. Code: `mod/IanGavilan-Sprout/content/registry.gd` (ItemData + registration), `content/effects/coop_display_effect.gd` (tooltip), `content/systems/coop_items.gd` (conditional-buff runtime), `extensions/entities/units/player/player.gd` (player registration). Remaining: run in a real 2-player session to verify feel + the marked TUNE knobs (BUDDY_RANGE_PX, wave-scoped Second Wind), then add real icons (art-gated).
 
 > Transport-agnostic. Each item's effect is host-authoritative where it changes shared truth (buffs, HP), and reads the partner's state through the [[Shared_Progression]] team-build layer. Player-facing design is identical shared-screen or online. A curated trio (polish over quantity per [[Non_Goals]]); more co-op items live in [[_Content_Index]] Icebox.
 
@@ -45,5 +47,5 @@ Design rule for every co-op item: it must be **worth less, or worthless, without
 - **Acceptance:** [ ] Speed applies only while the partner is below the threshold; [ ] reads off the partner's real HP (per-player, never assume player 0); [ ] does nothing solo.
 
 ---
-## Shared implementation notes (for after GATE 0 resolves)
-All three read partner state through the [[Shared_Progression]] team-build layer / vanilla getters, never a shadow copy; iterate players by id. Buffs are applied host-authoritatively online and are idempotent (re-evaluated each tick or on the triggering event, never double-stacked). Add via ContentLoader. Fail soft: a missing partner or a read error yields "no buff," never a crash. Do not build until GATE 0 resolves.
+## Shared implementation notes (as built)
+All three read partner state through vanilla getters (`RunData.get_player_current_health/max_health`, live player nodes for proximity), never a shadow copy; players are iterated by id. Buffs are idempotent: `CoopItemsSystem._reconcile()` applies only the delta between desired and currently-applied `TempStats`, so re-evaluation each tick never double-stacks. Fail soft: a missing partner or a bad read yields "no buff," never a crash. Registered via the native `ItemService.add_mod_item`. Online (post-GATE-0) only adds that the buff is authored host-authoritatively; the per-player reads and idempotent apply are already correct for that. Icons are placeholders until art lands.

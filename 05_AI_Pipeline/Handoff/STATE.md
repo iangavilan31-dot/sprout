@@ -7,13 +7,13 @@ status: living
 
 > [!important] This is the dashboard. Read it first, update it last. If STATE and your memory disagree, STATE wins.
 
-**Last updated:** 2026-07-04 (session 06, design-ahead `/build` continuous run)
-**Current phase:** Phase 0 complete. **The design-ahead track (`/build`) is now COMPLETE**: every environment-independent spec, contract, scaffold, and art concept for Phases 1 to 4 exists and PASSes. The project now waits ONLY on the dev-box gates (the GATE 0 netcode RUN, vanilla measurement, and implementation).
-**Overall health:** 🟢 Design fully de-risked and ahead of code. 🟡 The online netcode RUN remains the top technical risk and the single master gate before any implementation.
+**Last updated:** 2026-07-04 (session 07, implementation pivot)
+**Current phase:** Phase 0 + design-ahead complete. **Implementation has begun.** The earlier "everything waits on the dev box" framing was too broad (developer judgment, ADR-015/016): a real slice was buildable without the running game and is now built. Shipped this session: real vanilla-constant reference, the real mod skeleton, **Co-op Items Set 1 end-to-end**, and headless net/ tests. What remains genuinely needs the game/editor/art/2p.
+**Overall health:** 🟢 Design de-risked and ahead of code; first real content written. 🟡 The online netcode RUN is still the master gate for online play, but is de-risked (build on vanilla `CoopService`). 🟠 No code has been RUN yet (no Godot on this box); all mod code is written + self-reviewed but UNRUN.
 
 ## Two parallel tracks
-- **Implementation track:** BLOCKED on GATE 0 (netcode RUN needs two machines + a human + installed GodotSteam/Brotato decompile). No content code until PASS/KILL. See [[CURRENT_TASK]].
-- **Design-ahead track (`/build`):** COMPLETE. Nothing environment-independent remains. The full shippable design of the expansion is written and Pillar-PASS; the [[Backlog]] Ready list (17 items) is the whole thing. Resuming this track requires either the gates resolving or Ian adding scope.
+- **Implementation track (now active):** the content pipeline is proven end-to-end with Co-op Items Set 1 (real `ItemData` + effect + runtime + player extension + registration, all decompile-accurate, fail-soft, UNRUN). Further content is either buildable-now (read-only/state-reading, via the established pattern) or gated (scenes, death-flow surgery, stat-pipeline, art, 2p) — see [[Backlog]] "Next up".
+- **Design-ahead track (`/build`):** COMPLETE. Nothing environment-independent remains to design.
 
 ## Phase progress
 - [x] Phase 0: Foundation — vault, standards, pipeline established
@@ -33,31 +33,41 @@ status: living
 - Legend: [~] = designed and Pillar-PASS, implementation gated on GATE 0.
 
 ## In flight right now
-**Nothing in flight on the design-ahead track: it is COMPLETE.** Session 06 ran the `/build` loop continuously and specced everything that does not need the running game: Phase 2 systems (item trading, shared shop, shared progression), both netcode contracts, all three archetypes (Anchor, Medic + the earlier Conduit), content (Relay Blaster, Co-op Items Set 1), Phase 4 (Wishbone boss, Clinger enemy), the 4 UX surfaces, pure-logic `net/reconcile.gd` + `net/snapshot.gd`, and art prompt-sheets + a DOM-inspected concept sheet. See [[Backlog]] Ready (17 items) and the per-item commits.
+**Nothing is mid-edit; the session ended clean.** Session 07 pivoted from design to implementation (per Ian's `/go` guidance: implement, don't over-document; add Player Experience; add a developer-judgment rule). Built and committed this session:
+- **Governance:** [[Player_Experience]] north-star doc + the Player Experience Test (in every spec template); implementation-default + stop-over-designing + developer-judgment rules in `CLAUDE.md` / [[00_START_HERE]] / [[Production_Workflow]] / [[Session_Protocol]]; de-staled START_HERE.
+- **Reference:** [[Brotato_Reference]] rewritten from the real decompile (base speed 450, 14 stat keys, resource schemas, `ItemService.add_mod_item`, tier/player colors, effect model).
+- **Mod skeleton:** real `manifest.json` (ModLoader 6.2.0), `mod_main.gd` (runtime API, fail-soft), `sprout.gd` coordinator, `content/registry.gd` plumbing.
+- **First real content:** **Co-op Items Set 1** end-to-end (item #12 in [[Backlog]]).
+- **Tests:** `net/test_net.gd` headless unit tests for the pure-logic netcode.
+- **Vault truth:** ADR-015 (build on vanilla `CoopService`) and ADR-016 (revive is game-gated) logged; specs/backlog updated.
 
-**The project now waits only on the dev-box gates** (below). There is no more environment-independent work to pull.
+All mod code is **written + self-reviewed against the decompile but UNRUN** (no Godot on this box).
 
 **GATE 0 netcode spike is CODE-COMPLETE for the dummy-arena proof.** Written: `net/transport.gd` (GodotSteam P2P, untested), `net/sync.gd` (host-authoritative sync, game-agnostic via a provider), `net/spike_harness.gd` (STANDALONE 120-enemy dummy arena + bandwidth HUD), on top of `protocol.gd` + `interp_buffer.gd`. The spike now RUNS in a bare Godot 3.5 + GodotSteam project, no Brotato decompile needed for the proof. Run steps: `mod/IanGavilan-Sprout/net/README.md`.
 
-**The ONE remaining GATE 0 step is the RUN:** two machines, a human judging PASS/KILL by feel plus the HUD numbers. This cannot be done from an AI/design session, and the `Steam.*` signatures need verifying against the installed GodotSteam version. No content may be built until PASS (advance to Phase 1) or KILL (fall back to shared-screen). Co-op target is true online netcode per ADR-005.
+**The ONE remaining GATE 0 step is the RUN:** two machines, a human judging PASS/KILL by feel plus the HUD numbers. This cannot be done from an AI/design session, and the `Steam.*` signatures need verifying against the installed GodotSteam version. GATE 0 gates ONLINE play; it does not gate content that only reads vanilla co-op state (ADR-015/016), which is why Co-op Items Set 1 is already built. Co-op target is true online netcode per ADR-005, now de-risked (build on vanilla `CoopService`).
 
 **Next actor:** Ian, or an Engineer session on a machine with Godot 3.5 + GodotSteam + two Steam clients. Follow net/README.md, run the harness, record PASS/KILL in [[DECISIONS]].
 
-## Next actions (all require the dev box / running game; NOT do-able from a design/AI session)
-1. **GATE 0 netcode RUN** (master gate): on a machine with Godot 3.5 + GodotSteam + two Steam clients, follow `net/README.md`, verify the `Steam.*` signatures, run the harness on two machines, judge PASS/KILL by feel + HUD, record in [[DECISIONS]].
-2. **On PASS:** rewrite [[Tech_Architecture]] with the proven model (fold in [[Host_Authority_Contract]] + [[Movement_And_Feel]]), add net-authority rules to [[Code_Standards]], write the Brotato provider/`host_authority.gd`, then implement the 17 specced items and verify each in a real 2-player run. **On KILL:** fall back to shared-screen (log the flip, update [[Scope]]/[[Non_Goals]]); every spec is transport-agnostic so nothing is wasted.
-3. **Measure vanilla** into [[Brotato_Reference]] (sprite/icon sizes, palette, stat-line grammar, movement constants) to ratify [[Movement_And_Feel]] and make the art real.
-4. **Art to ship:** run the real prompts from [[Art_Prompt_Sheets]] / hand-clean to grid / Review Checklist / Ian approval. Concepts exist ([[Art_Concepts_Silhouettes_01]]); no assets yet.
+## Next actions
+**THE single next action (fastest to real value):** load the mod into Brotato once and confirm it boots clean (fail-soft) and the three Co-op Items appear in the shop with correct tooltips. Deploy per `../brotato-shop-advisor` `deploy.ps1` pattern + [[gotcha_brotato_mod_deploy_target|the Workshop-folder gotcha]]; watch `%APPDATA%/Brotato/sprout_debug.log` and `modloader.log`. This is the first thing that needs the game and unblocks everything else.
+
+Then, in order:
+1. **Verify Co-op Items Set 1** in a real 2-player run: feel + the TUNE knobs (`BUDDY_RANGE_PX`, wave-scoped Second Wind), per [[Coop_Items_Set_1]] acceptance. Fix from real behavior.
+2. **GATE 0 netcode RUN** (master gate, for online): Godot 3.5 + GodotSteam + two machines; run `net/test_net.gd` (logic) first, then the harness; verify `Steam.*` signatures; judge PASS/KILL; record in [[DECISIONS]]. On PASS: rewrite [[Tech_Architecture]], add net-authority rules to [[Code_Standards]], write the Brotato provider. On KILL: shared-screen (already largely free via vanilla `CoopService`).
+3. **Build the gated content** (Revive, archetype mechanics, Relay Blaster / Bulwark / Clinger / Wishbone scenes) at the dev box, reusing the proven pattern. See [[Backlog]] "Genuinely gated".
+4. **Ship art:** real prompts from [[Art_Prompt_Sheets]] / clean-to-grid / Ian approval; replace the placeholder item icons. ~~Measure vanilla~~ DONE (from the decompile into [[Brotato_Reference]]); only visual palette/sprite sampling remains.
 
 ## For Ian (decisions waiting, none blocking design)
 - **Provisional names** across all specced content await sign-off (see [[REVIEW_QUEUE]]): Conduit, Anchor, Medic, Bulwark, Clinger, Wishbone, Relay Blaster, and the co-op item names.
 - **Em-dash convention:** the hard rule says none, but every template + spec uses one in the `Type — Name` H1 title (established house style). Prose is em-dash-free. Decide project-wide: accept the H1 convention or sweep it out.
 
 ## Blockers / open questions
-- **Netcode feasibility is the top risk** and the master gate. Online co-op in a Godot 3.5 ModLoader mod is hard (community "Brotatogether" is a cautionary tale). Everything downstream is designed and waiting on the RUN.
-- Exact vanilla art measurements and movement constants not yet captured (needs the game).
+- **Netcode feasibility is the top risk for ONLINE** and the master gate (community "Brotatogether" is a cautionary tale), now de-risked by building on vanilla `CoopService` (ADR-015). Local shared-screen content is not blocked by it.
+- **No Godot on this box:** all mod code is written + self-reviewed but UNRUN. First in-game boot is the top verification need.
+- Movement/stat constants are captured (from the decompile). Only visual palette/sprite/frame-count sampling still needs eyes on the PNGs.
 
 ## Metrics
-- Specs completed (design-ahead, Pillar PASS): **17** (revive, item trading, shared shop, shared progression, movement/feel, host-authority contract, Conduit, Anchor, Medic, Relay Blaster, Co-op Items Set 1, Bulwark, Clinger, Wishbone, 4 UX surfaces counted as 1 line, pure-logic net ext, art concepts). See [[Backlog]] Ready.
-- Design-ahead track: **COMPLETE** (nothing environment-independent remains).
-- Systems/content/assets shipped: 0 (all gated on GATE 0).
+- Specs completed (design-ahead, Pillar PASS): **17**. See [[Backlog]] Ready.
+- Design-ahead track: **COMPLETE**.
+- **Implementation (session 07):** mod skeleton + Co-op Items Set 1 (3 items) + net/ tests written and self-reviewed; **0 RUN** (no Godot here). Content groups implemented: **1 of ~8** (co-op items). The rest are gated on the game/editor/art/2p (see [[Backlog]]).

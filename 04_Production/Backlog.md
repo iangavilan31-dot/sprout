@@ -21,23 +21,29 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 9. **Anchor (tank archetype) v1** — specced + Pillar Test PASS: [[Anchor_Tank]] (`02_Design/Archetypes/Anchor_Tank.md`). Taunt + Guard damage-redirect for the partner. Transport-agnostic; implementation waits on GATE 0.
 10. **Medic (healer archetype) v1** — specced + Pillar Test PASS: [[Medic_Healer]] (`02_Design/Archetypes/Medic_Healer.md`). Strong partner heal, overheal-to-shield. Transport-agnostic; implementation waits on GATE 0.
 11. **Relay Blaster (combo weapon) v1** — specced + Pillar Test PASS: [[Weapon_Relay_Blaster]] (`02_Design/Content/Weapon_Relay_Blaster.md`). You mark, partner detonates; defines the combo-weapon pattern. Transport-agnostic; implementation waits on GATE 0.
-12. **Co-op Items Set 1** — specced + Pillar Test PASS: [[Coop_Items_Set_1]] (`02_Design/Content/Coop_Items_Set_1.md`). Buddy System, Second Wind, Guardian Instinct. Transport-agnostic; implementation waits on GATE 0.
+12. **Co-op Items Set 1** — ✅ **IMPLEMENTED 2026-07-04** (code written + self-reviewed, UNRUN pending 2p run): [[Coop_Items_Set_1]]. Buddy System, Second Wind, Guardian Instinct as real `ItemData` + a display effect + the `CoopItemsSystem` conditional-buff runtime + a player-registration extension, all decompile-accurate. Reads vanilla co-op state directly, so it never actually needed GATE 0. Remaining: verify feel in a real 2-player run + real icons (art-gated).
 13. **Wishbone (cooperative boss) v1** — specced + Pillar Test PASS: [[Boss_Wishbone]] (`02_Design/Content/Boss_Wishbone.md`). Two-arm linked-strain, crack-both-at-once, Snap-phase climax. Transport-agnostic; implementation waits on GATE 0.
 14. **Clinger (co-op enemy) v1** — specced + Pillar Test PASS: [[Clinger_Latcher]] (`02_Design/Content/Clinger_Latcher.md`). Latches one player; only the partner frees them. Transport-agnostic; implementation waits on GATE 0.
 15. **Co-op UX surfaces (4)** — specced + Pillar Test PASS: [[Revive_Prompt]], [[Trading_UI]], [[Shared_Shop_Surface]], [[Combined_Build_Readout]] (`02_Design/UX/`). Additive HUD layers, frame not occlude, fail soft to vanilla. Implementation waits on GATE 0.
 16. **Pure-logic netcode extensions** — written: `net/reconcile.gd` (nudge-not-snap reconciliation math) and `net/snapshot.gd` (schema + delta compression). Engine-only, reviewable by reasoning, build on `protocol.gd` + `interp_buffer.gd`. Wiring/ratification waits on the GATE 0 RUN.
 17. **Art concepts + prompt sheets** — written: [[Art_Prompt_Sheets]] (per-class style tokens + ready-to-run prompts) and [[Art_Concepts_Silhouettes_01]] (`05_AI_Pipeline/Concepts/silhouettes_01.html`, DOM-inspected: silhouette reads + friendly-vs-danger separation confirmed). Concepts only; real palette sampling, clean-to-grid, and Ian approval remain.
 
-> [!important] The `/build` design-ahead track is COMPLETE. Every environment-independent spec (Phases 1 to 4 systems, all three archetypes, content, boss, second enemy), both netcode design contracts, the four UX surfaces, the pure-logic `net/` extensions, and the art prompt-sheets + concepts now exist and PASS. The Ready list above (17 items) is the whole shippable design of the expansion. **The only remaining work needs the running game / dev box (the gates below).**
+> [!important] The `/build` design-ahead track is COMPLETE and **implementation has begun** (2026-07-04). Correcting the earlier framing (developer judgment): a lot did NOT need the running game and is now built: the real vanilla-constant reference ([[Brotato_Reference]]), the real mod skeleton (manifest + `mod_main` + coordinator + registry), **Co-op Items Set 1 end-to-end** (item #12), and headless net/ unit tests. What genuinely needs the game/editor/art/2p is scoped below.
 
-## Next up (design-ahead track) — EMPTY
-Nothing left that can be done without the running game. Do not invent busywork. The queue resumes only after the gates below resolve, or if Ian adds new scope.
+## Next up (implementation) — buildable now vs gated
+**Buildable now (writable + self-reviewable without the running game), in priority order:**
+- (none of the remaining Ready specs are pure-logic like the co-op items were: the rest need scenes, death-flow surgery, or stat-pipeline extensions best built live — see gated list). If Ian adds a pure-stat or read-only-conditional item/system, it is buildable now via the established pattern (`content/registry.gd` + `CoopItemsSystem`-style runtime).
 
-## Blocked on the dev box / running game (NOT do-able from a design/AI session)
-1. **GATE 0 netcode RUN** (the master gate): two machines + a human judging PASS/KILL by feel + HUD, verifying GodotSteam signatures. See [[CURRENT_TASK]] and `net/README.md`. Nothing implements until this resolves.
-2. **Measure vanilla** into [[Brotato_Reference]]: sprite/icon sizes, palette samples, stat-line grammar, movement constants (needed to ratify [[Movement_And_Feel]] and to make art real).
-3. **Implement the specced content** via ContentLoader + script extensions, then verify each in a real 2-player run ([[Definition_of_Done]]).
-4. **Art to ship:** run the real generative prompts / hand-clean to grid / Review Checklist / Ian approval (concepts exist; assets do not).
+**Genuinely gated (need the running game, the Godot editor, real art, or a 2-player session to build CORRECTLY, not just to verify):**
+1. **GATE 0 netcode RUN** (master gate): two machines + a human. Now de-risked (build on vanilla `CoopService`, ADR-015). See [[CURRENT_TASK]], `net/README.md`, and `net/test_net.gd` (run the logic tests first).
+2. **Verify Co-op Items Set 1** in a real 2-player run (feel + TUNE knobs) and add real icons.
+3. **Revive System** — new mechanic; needs death-flow interception + downed entity + revive UI + 2p (ADR-016; anchor in [[Revive_System]]).
+4. **Archetypes (Conduit/Anchor/Medic)** — CharacterData is data, but the signature Link/Guard/Mend mechanics need partner stat-pipeline extensions + 2p; do not register half-characters.
+5. **Relay Blaster / Bulwark / Clinger / Wishbone** — each needs a `.tscn` scene (Godot editor) + real art.
+6. **Ship art** — real generative prompts / clean-to-grid / Ian approval (concepts exist).
+
+## Gated work
+See the "Genuinely gated" list under "Next up" above. Note: **"Measure vanilla" is DONE** (read from the decompile into [[Brotato_Reference]]: base speed 450, the 14 stat keys, resource schemas, tier/player colors; only visual palette/sprite sampling remains). The old blanket "nothing implements until GATE 0" is superseded (ADR-015): content that reads vanilla co-op state (like the co-op items) is buildable without the netcode RUN.
 
 ## Icebox (ideas, not yet tested against pillars; several v2 hooks noted in specs)
 - More combo weapons following the Relay pattern (a melee pair, a shield/support weapon)
