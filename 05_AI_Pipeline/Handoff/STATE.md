@@ -7,12 +7,12 @@ status: living
 
 > [!important] This is the dashboard. Read it first, update it last. If STATE and your memory disagree, STATE wins.
 
-**Last updated:** 2026-07-04 (session 07, implementation pivot)
-**Current phase:** Phase 0 + design-ahead complete. **Implementation has begun.** The earlier "everything waits on the dev box" framing was too broad (developer judgment, ADR-015/016): a real slice was buildable without the running game and is now built. Shipped this session: real vanilla-constant reference, the real mod skeleton, **Co-op Items Set 1 end-to-end**, and headless net/ tests. What remains genuinely needs the game/editor/art/2p.
-**Overall health:** 🟢 Design de-risked and ahead of code; first real content written; **the pure-logic netcode is now RUN and green** (Godot 3.5.3 downloaded to the scratchpad, `net/test_net.gd` = 22/22 pass). 🟡 The online netcode RUN (two machines + GodotSteam) is still the master gate for online play, but is de-risked (build on vanilla `CoopService`). 🟠 The mod *content* code (co-op items, skeleton) is still UNRUN because it needs the Brotato autoloads; first in-game boot is the next verification.
+**Last updated:** 2026-07-05 (session 08, systems-logic implementation)
+**Current phase:** Phase 0 + design-ahead complete. **Implementation is well underway.** Session 08 built the verified pure-logic layer for nearly every Phase 1 to 4 system (correcting the stale "wait for GATE 0" framing per ADR-017: the real gate is combat-flow interception, not the netcode RUN). Built + verified this session: coordinator player-registration fan-out, Conduit Link, Medic Mend, Anchor Guard math, Team Synergy (Shared Progression), Revive state machine, and both co-op enemy verbs (Bulwark, Clinger). The buildable-now pure-logic runway is now essentially spent; what remains genuinely needs the game/editor/art/2p.
+**Overall health:** 🟢 The pure-logic layer for the whole vertical slice is now RUN and green (**`content/systems/test_logic.gd` = 63/63** in Godot 3.6; the netcode `net/test_net.gd` = 22/22 stands). All 10 Brotato-facing scripts parse-verified in Godot. 🟡 The online netcode RUN (two machines + GodotSteam) is still the master gate for ONLINE play, de-risked (build on vanilla `CoopService`). 🟠 All mod runtime code is still UNRUN against the real Brotato autoloads and DORMANT until first boot / character registration; **first in-game boot is the next verification** and unblocks everything.
 
 ## Two parallel tracks
-- **Implementation track (now active):** the content pipeline is proven end-to-end with Co-op Items Set 1 (real `ItemData` + effect + runtime + player extension + registration, all decompile-accurate, fail-soft, UNRUN). Further content is either buildable-now (read-only/state-reading, via the established pattern) or gated (scenes, death-flow surgery, stat-pipeline, art, 2p) — see [[Backlog]] "Next up".
+- **Implementation track (now active):** the content pipeline is proven end-to-end (Co-op Items Set 1) and, as of session 08, the **verified pure-logic layer for the whole vertical slice is built** (`content/systems/logic/*.gd`: link, guard, mend, synergy, revive, bulwark, clinger, all headless-tested) plus three additive runtime nodes (Conduit Link, Medic Mend, Team Synergy) mounted via the coordinator fan-out. Per ADR-017 the remaining work is genuinely gated: combat-flow interception (Guard/Taunt/shield/death-hook), scenes (weapon/enemy/boss), UX surfaces, character registration, art, and the GATE 0 RUN. See [[Backlog]] "Next up".
 - **Design-ahead track (`/build`):** COMPLETE. Nothing environment-independent remains to design.
 
 ## Phase progress
@@ -33,15 +33,17 @@ status: living
 - Legend: [~] = designed and Pillar-PASS, implementation gated on GATE 0.
 
 ## In flight right now
-**Nothing is mid-edit; the session ended clean.** Session 07 pivoted from design to implementation (per Ian's `/go` guidance: implement, don't over-document; add Player Experience; add a developer-judgment rule). Built and committed this session:
-- **Governance:** [[Player_Experience]] north-star doc + the Player Experience Test (in every spec template); implementation-default + stop-over-designing + developer-judgment rules in `CLAUDE.md` / [[00_START_HERE]] / [[Production_Workflow]] / [[Session_Protocol]]; de-staled START_HERE.
-- **Reference:** [[Brotato_Reference]] rewritten from the real decompile (base speed 450, 14 stat keys, resource schemas, `ItemService.add_mod_item`, tier/player colors, effect model).
-- **Mod skeleton:** real `manifest.json` (ModLoader 6.2.0), `mod_main.gd` (runtime API, fail-soft), `sprout.gd` coordinator, `content/registry.gd` plumbing.
-- **First real content:** **Co-op Items Set 1** end-to-end (item #12 in [[Backlog]]).
-- **Tests:** `net/test_net.gd` headless unit tests for the pure-logic netcode.
-- **Vault truth:** ADR-015 (build on vanilla `CoopService`) and ADR-016 (revive is game-gated) logged; specs/backlog updated.
+**Nothing is mid-edit; the session ended clean.** Session 08 built the verified pure-logic layer for the vertical slice (per Ian's `/go`: implement, don't over-document; use developer judgment; games are made of moments). Built and committed this session (per-unit):
+- **Coordinator fan-out** (ADR-018): `sprout.gd` mounts systems from a `SYSTEMS` list and fans player registration to all of them; `player.gd` registers with the coordinator (was hardcoded to `CoopItems`).
+- **Conduit Link** — `conduit_link.gd` + `logic/link_logic.gd` (stat-transfer to the nearest partner, idempotent hand-off/drop). Backlog #2.
+- **Medic Mend** — `medic_mend.gd` + `logic/mend_logic.gd` (heal-over-time via vanilla `on_healing_effect`; shield + self-heal math tested, runtimes gated). Backlog #10.
+- **Anchor Guard math** — `logic/guard_logic.gd` (`split_hit`); redirect runtime + Taunt gated. Backlog #9.
+- **Team Synergy** — `team_synergy.gd` + `logic/synergy_logic.gd` (Shared Progression data layer + data-driven synergies + read-only API). Backlog #6.
+- **Revive state machine** — `logic/revive_logic.gd` (DOWNED/REVIVING/bleed-race/party-wipe); runtime gated (ADR-016). Backlog #1.
+- **Co-op enemy verbs** — `logic/bulwark_logic.gd` (facing + front/back) and `logic/clinger_logic.gd` (latch/partner-removal). Backlog #3, #14.
+- **Tests + decisions:** `content/systems/test_logic.gd` = **63/63** in Godot 3.6; ADR-017 (build logic ahead of the gated runtime, verified headless) and ADR-018 (coordinator fan-out) logged; every affected spec's stale "wait for GATE 0" note corrected.
 
-All mod code is **written + self-reviewed against the decompile but UNRUN** (no Godot on this box).
+All new runtime nodes are **RUN as pure logic + PARSE-verified in Godot**, but still **UNRUN against the real Brotato autoloads** and **DORMANT** (the archetype systems no-op until their `CharacterData` is registered; that step is deliberately not done — no half-characters before a 2p verify + art).
 
 **GATE 0 netcode spike is CODE-COMPLETE for the dummy-arena proof.** Written: `net/transport.gd` (GodotSteam P2P, untested), `net/sync.gd` (host-authoritative sync, game-agnostic via a provider), `net/spike_harness.gd` (STANDALONE 120-enemy dummy arena + bandwidth HUD), on top of `protocol.gd` + `interp_buffer.gd`. The spike now RUNS in a bare Godot 3.5 + GodotSteam project, no Brotato decompile needed for the proof. Run steps: `mod/IanGavilan-Sprout/net/README.md`.
 
@@ -70,4 +72,6 @@ Then, in order:
 ## Metrics
 - Specs completed (design-ahead, Pillar PASS): **17**. See [[Backlog]] Ready.
 - Design-ahead track: **COMPLETE**.
-- **Implementation (session 07):** mod skeleton + Co-op Items Set 1 (3 items) + net/ tests written and self-reviewed; **0 RUN** (no Godot here). Content groups implemented: **1 of ~8** (co-op items). The rest are gated on the game/editor/art/2p (see [[Backlog]]).
+- **Implementation (through session 08):** mod skeleton + Co-op Items Set 1 (3 items) + **7 pure-logic system/content modules** (link, guard, mend, synergy, revive, bulwark, clinger) + **3 additive runtime nodes** (Conduit Link, Medic Mend, Team Synergy) + the coordinator fan-out.
+- **Verification:** `content/systems/test_logic.gd` = **63/63** pass and `net/test_net.gd` = **22/22** pass in Godot; all 10 Brotato-facing scripts parse-verified. All runtime code is UNRUN against real autoloads (needs first boot) and dormant until character registration.
+- **Buildable-now pure-logic runway: essentially spent.** Remaining backlog is genuinely gated (combat-flow interception, scenes, UX surfaces, character registration, art, GATE 0).
