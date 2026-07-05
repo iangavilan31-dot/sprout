@@ -5,7 +5,7 @@ status: draft
 ---
 # Archetype Spec — Conduit (support)
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 1 · **Owner:** Director · **id:** `sprout_char_conduit`
+**Status:** Link runtime IMPLEMENTED (2026-07-05, logic verified headless, node parse-verified, UNRUN + DORMANT until the character is registered) · **Phase:** 1 · **Owner:** Director · **id:** `sprout_char_conduit`
 
 > Transport-agnostic. Nothing here depends on the netcode RUN. Online adds only that the Link target, the buff application, and the material-share are host-authoritative (the host owns the truth of who is linked and what stats transfer). The player-facing design is identical shared-screen or online. This is the support archetype of the Phase 1 vertical slice (revive + one support + one co-op enemy).
 
@@ -78,5 +78,7 @@ Per-player, never assume player 0. Conduit-owned state: `link_target_id` (or non
 - [ ] All Conduit and buff state is per-player (verified in an actual 2-player session, not P1 only); a Link error fails soft with no crash and no frozen stats.
 - [ ] Material trickle layers on the shared purse correctly, with no double-count or economy break.
 
-## Implementation notes (for after GATE 0 resolves)
-Add the character via ContentLoader (do not edit vanilla character files). The stat transfer is cleanest as a per-frame recompute: read the Conduit's current offensive stats, apply the configured share to the linked partner's stat pipeline via a script extension on the partner's stat resolution (annotate `# VANILLA-COUPLING:` and `# CO-OP:`). Link acquisition is a range check each tick against all other players (iterate players, never index 0). Keep the buff idempotent so re-linking never stacks. Material trickle hooks the partner's on-kill signal. Do not build until GATE 0 resolves; this spec is design-ahead value.
+## Implementation status (updated 2026-07-05)
+The Link stat-transfer runtime is **built** (correcting the old "do not build until GATE 0" note, which contradicted ADR-015 and this spec's own "Transport-agnostic" header: content that only reads vanilla co-op state does not need the netcode RUN).
+- **Built + verified:** `content/systems/conduit_link.gd` (runtime) + `content/systems/logic/link_logic.gd` (pure transfer/reconcile math). Per-tick recompute: read the Conduit's own Damage% / Attack-Speed% via `RunData.get_stat`, take a `LINK_SHARE_PCT` share, transfer to the nearest partner in range via `TempStats` (idempotent reconcile that cleanly hands the buff off when the nearest ally changes, and drops it when the Conduit is downed/out of range). Iterates players by id, never index 0. The math is unit-tested headless (14 cases in `content/systems/test_logic.gd`, 23/23 with Guard+Mend); the node parse-verifies in Godot 3.6.
+- **Still gated (do NOT do blind):** registering the `CharacterData` (the character is DORMANT until then — do not register a half-character before its kit is verified in a 2p run + art lands); the visual Link beam + buff aura (art); the material-trickle-on-kill reward (needs the partner on-kill signal wired); and all balance tuning (`LINK_RANGE_PX`, `LINK_SHARE_PCT`) which is a 2-player playtest job. Registration is a trivial data step once verified: the stat bias above + `starting_weapons`/`starting_items`, added through `content/registry.gd`.

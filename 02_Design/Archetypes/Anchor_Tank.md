@@ -5,7 +5,7 @@ status: draft
 ---
 # Archetype Spec — Anchor (tank)
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 3 · **Owner:** Director · **id:** `sprout_char_anchor`
+**Status:** Guard redirect math IMPLEMENTED + tested (2026-07-05); redirect runtime + Taunt are game-gated (hook vanilla combat flow) · **Phase:** 3 · **Owner:** Director · **id:** `sprout_char_anchor`
 
 > Transport-agnostic. Online adds only that the Guard damage-redirect and taunt targeting are host-authoritative (the host owns who an enemy targets and where redirected damage lands). Player-facing design is identical.
 
@@ -75,5 +75,7 @@ Per-player, never assume player 0: `taunt_radius`, `guard_share`, `guard_cap_per
 - [ ] Taunt ring and guard flash are readable with 100+ enemies and never read as danger.
 - [ ] All state per-player; a Guard error fails soft (partner takes own hit, no crash). Verified in a real 2-player session.
 
-## Implementation notes (for after GATE 0 resolves)
-Add via ContentLoader. Taunt is a script extension on enemy target-selection (prefer the Anchor when in radius; annotate `# VANILLA-COUPLING:` / `# CO-OP:`). Guard hooks the partner's damage-taken path to split the hit (host-authoritative online). Iterate players by id for range and redirect. Do not build until GATE 0 resolves.
+## Implementation status (updated 2026-07-05)
+Honest split per the developer-judgment rule: the Anchor's two mechanics BOTH hook vanilla combat flow, so their runtimes are genuinely game-gated (their side effects need live verification) — but the bug-prone math is built + tested so the eventual runtime is a thin, verified wrapper.
+- **Built + verified:** `content/systems/logic/guard_logic.gd` — `split_hit(damage, share_pct, cap_per_hit)` splits an incoming hit between the Anchor (redirected, floored so a chip hit is never rounded up, capped per hit) and the partner (remaining), with the invariant `redirected + remaining == damage`. Unit-tested headless (in `test_logic.gd`).
+- **Genuinely gated (do NOT build blind):** **Guard** must override the partner's `take_damage` to split the raw hit and re-apply the redirected part to the Anchor. The vanilla `take_damage` is entangled with iframes, dodge-ripostes, and explode-on-hit effects (`entities/units/player/player.gd:412`); forwarding a hitbox to the Anchor risks double-triggering those, which cannot be verified without the running game. **Taunt** is a script extension on enemy target-selection, needing the enemy-AI targeting hook + live verification. Both wrap `split_hit`/targeting once at the game (host-authoritative online). Plus `CharacterData` registration (dormant), art, and tuning (`guard_share`, `guard_cap_per_hit`, `taunt_radius`).

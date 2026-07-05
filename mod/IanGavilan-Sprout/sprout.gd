@@ -14,27 +14,64 @@ extends Node
 
 const DBG_PATH := "user://sprout_debug.log"
 
-const COOP_ITEMS_SCRIPT := "res://mods-unpacked/IanGavilan-Sprout/content/systems/coop_items.gd"
+const SYSTEMS_DIR := "res://mods-unpacked/IanGavilan-Sprout/content/systems/"
+
+# Runtime systems mounted as children of this coordinator, in the form
+# [child_name, script_file]. Each is a Node that may implement any of the
+# coordinator fan-out hooks (on_player_ready / on_wave_started / notify_revived);
+# unimplemented hooks are simply skipped. Add a system by appending one row.
+const SYSTEMS := [
+	["CoopItems", "coop_items.gd"],       # conditional co-op item buffs (Set 1)
+	["ConduitLink", "conduit_link.gd"],   # Conduit archetype stat-transfer Link
+	["MedicMend", "medic_mend.gd"],       # Medic archetype heal-over-time Mend
+]
 
 var content_registered := false
 
 
 func _ready() -> void:
 	_register_content()
-	_add_coop_items_system()
+	_add_systems()
 
 
-# Parks the CoopItemsSystem at .../Sprout/CoopItems so the player.gd extension can
-# find it by a stable path and register each spawned player.
-func _add_coop_items_system() -> void:
-	var script = load(COOP_ITEMS_SCRIPT)
-	if script == null:
-		_dbg("coop_items.gd failed to load; co-op item buffs inactive")
-		return
-	var node = script.new()
-	node.name = "CoopItems"
-	add_child(node)
-	_dbg("CoopItems system online")
+# Mounts every runtime system under .../Sprout/<name> so the player.gd extension
+# can reach the coordinator by a stable path and register each spawned player,
+# which we then fan out to all systems. Each mount is guarded (a bad script is
+# logged and skipped, never fatal) so a partial system set still loads (fail-soft).
+func _add_systems() -> void:
+	for entry in SYSTEMS:
+		var node_name = entry[0]
+		var script = load(SYSTEMS_DIR + entry[1])
+		if script == null:
+			_dbg("%s failed to load; system inactive" % entry[1])
+			continue
+		var node = script.new()
+		node.name = node_name
+		add_child(node)
+		_dbg("%s system online" % node_name)
+
+
+# --- coordinator fan-out ------------------------------------------------------
+# One place the script extensions call; forwards to every mounted system that
+# implements the matching hook. Keeps player.gd (and future extensions) coupled
+# only to the coordinator, not to each system's node path.
+
+func notify_player_ready(player) -> void:
+	_fan_out("on_player_ready", [player])
+
+
+func notify_wave_started() -> void:
+	_fan_out("on_wave_started", [])
+
+
+func notify_revived(revived_index: int) -> void:
+	_fan_out("notify_revived", [revived_index])
+
+
+func _fan_out(method: String, args: Array) -> void:
+	for child in get_children():
+		if child != null and child.has_method(method):
+			child.callv(method, args)
 
 
 func _register_content() -> void:

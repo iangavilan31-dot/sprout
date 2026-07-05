@@ -1,0 +1,176 @@
+extends SceneTree
+
+# =============================================================================
+# IanGavilan-Sprout  ·  archetype pure-logic test runner
+# -----------------------------------------------------------------------------
+# Headless unit tests for the transport-agnostic, Brotato-free archetype logic
+# under content/systems/logic/. NO RunData, NO Keys, NO TempStats, NO window:
+# pure math, so this runs anywhere Godot 3.5/3.6 exists. Same contract as
+# net/test_net.gd (extends SceneTree, exit code == number of failed assertions).
+#
+# RUN (from a project where these files sit at res://... , or the mod's unpacked
+# dir; both candidate bases are tried):
+#     godot --path <project> --no-window -s res://content/systems/test_logic.gd
+# (Godot 3.5 uses --no-window; --headless is the 4.x spelling.)
+# Exit code == number of failed assertions (0 = all green).
+# VERIFIED: 23/23 pass in Godot 3.6.stable (2026-07-05).
+#
+# These tests are also the written self-review: each case states the hand-traced
+# expected value, so the reconcile hand-off logic is reviewable by reasoning.
+# =============================================================================
+
+var _pass := 0
+var _fail := 0
+
+
+func _init() -> void:
+	var L = _load_logic("link_logic.gd")
+	var G = _load_logic("guard_logic.gd")
+	var M = _load_logic("mend_logic.gd")
+
+	if L == null:
+		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
+		quit(1)
+		return
+
+	_test_link_share(L)
+	_test_link_plan(L)
+	if G != null:
+		_test_guard(G)
+	if M != null:
+		_test_mend(M)
+
+	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
+	quit(_fail)
+
+
+# --- LinkLogic.share_amount ---------------------------------------------------
+func _test_link_share(L) -> void:
+	# 50% of 40 -> 20
+	_expect(L.share_amount(40.0, 50) == 20, "share 50%% of 40 -> 20")
+	# floor: 50% of 45 -> 22 (not 22.5)
+	_expect(L.share_amount(45.0, 50) == 22, "share floors 22.5 -> 22")
+	# a debuffed/negative source transfers nothing (never saps the partner)
+	_expect(L.share_amount(-30.0, 50) == 0, "negative source -> 0 (no sap)")
+	# zero share pct -> 0
+	_expect(L.share_amount(100.0, 0) == 0, "0%% share -> 0")
+
+
+# --- LinkLogic.plan_transfer (the idempotent reconcile / hand-off) ------------
+func _test_link_plan(L) -> void:
+	# First link: nobody -> partner 1 gets full values.
+	var ops1 = L.plan_transfer(-1, {}, 1, { "dmg": 20, "as": 15 })
+	_expect(_total_for(ops1, 1) == 35, "first link applies full 20+15 to partner 1")
+	_expect(ops1.size() == 2, "first link emits exactly 2 add ops")
+
+	# Steady same-partner delta: dmg rose 20->24, as unchanged -> one +4 op only.
+	var ops2 = L.plan_transfer(1, { "dmg": 20, "as": 15 }, 1, { "dmg": 24, "as": 15 })
+	_expect(ops2.size() == 1, "unchanged channel emits no op")
+	_expect(ops2[0]["delta"] == 4 and ops2[0]["channel"] == "dmg", "only the changed channel moves (+4 dmg)")
+
+	# Partner hand-off (3-4p: nearest ally switches 1 -> 2). Old fully released,
+	# new fully applied, release ordered before apply.
+	var ops3 = L.plan_transfer(1, { "dmg": 20, "as": 15 }, 2, { "dmg": 18, "as": 12 })
+	_expect(_signed_total_for(ops3, 1) == -35, "hand-off fully releases old partner 1 (-35)")
+	_expect(_signed_total_for(ops3, 2) == 30, "hand-off fully applies new partner 2 (+30)")
+	_expect(_release_precedes_apply(ops3, 1, 2), "release of old partner precedes apply to new")
+
+	# Link drops (Conduit downed / partner out of range): fully release, apply none.
+	var ops4 = L.plan_transfer(2, { "dmg": 18, "as": 12 }, -1, {})
+	_expect(_signed_total_for(ops4, 2) == -30, "link drop fully releases partner 2 (-30)")
+	_expect(_only_touches(ops4, 2), "link drop touches only the ex-partner")
+
+	# Idempotent steady state: no change -> no ops.
+	var ops5 = L.plan_transfer(1, { "dmg": 20, "as": 15 }, 1, { "dmg": 20, "as": 15 })
+	_expect(ops5.size() == 0, "steady state emits zero ops (idempotent)")
+
+
+# --- GuardLogic (Anchor damage-redirect) --------------------------------------
+func _test_guard(G) -> void:
+	# 30% of a 20-dmg hit -> anchor eats 6, partner takes 14.
+	var r = G.split_hit(20, 30, 100)
+	_expect(r["redirected"] == 6 and r["remaining"] == 14, "guard 30%% of 20 -> 6 eaten / 14 taken")
+	# Per-hit cap: 30% of 100 = 30, capped to 10 -> anchor eats 10, partner takes 90.
+	var r2 = G.split_hit(100, 30, 10)
+	_expect(r2["redirected"] == 10 and r2["remaining"] == 90, "guard cap limits redirect to 10")
+	# A hit of 1 with 30% rounds to 0 redirect (never round a chip hit up onto the anchor).
+	var r3 = G.split_hit(1, 30, 100)
+	_expect(r3["redirected"] == 0 and r3["remaining"] == 1, "tiny hit floors redirect to 0")
+	# Conservation: redirected + remaining always equals the original hit.
+	_expect(r["redirected"] + r["remaining"] == 20, "guard conserves total damage")
+
+
+# --- MendLogic (Medic heal-over-time + overheal-to-shield) --------------------
+func _test_mend(M) -> void:
+	# Accumulate a fractional rate until a whole HP is available: 2.5 hp/s over
+	# 0.15s ticks -> 0 until enough accrues, then 1s -> ~2 whole hp.
+	var acc = M.accrue(0.0, 2.5, 0.15)
+	_expect(acc["heal"] == 0 and acc["carry"] > 0.0, "sub-1hp accrual carries, heals 0")
+	var acc2 = M.accrue(0.0, 2.5, 1.0)
+	_expect(acc2["heal"] == 2 and _approx(acc2["carry"], 0.5), "1s at 2.5/s -> heal 2, carry .5")
+	# Overheal-to-shield: partner at full (missing 0), heal 5 -> 0 healed, 5 to shield.
+	var ov = M.route_heal(5, 0, 10)
+	_expect(ov["healed"] == 0 and ov["shield"] == 5, "full-HP partner routes all heal to shield")
+	# Partial: missing 3, heal 5 -> 3 heal, 2 shield.
+	var ov2 = M.route_heal(5, 3, 8)
+	_expect(ov2["healed"] == 3 and ov2["shield"] == 2, "partial heal fills HP then shields the rest")
+	# Self-heal reduction: 10 heal at 50% self-mult -> 5.
+	_expect(M.self_heal(10, 50) == 5, "self-heal reduced 50%% -> 5")
+
+
+# --- helpers ------------------------------------------------------------------
+func _load_logic(file: String):
+	for base in ["res://content/systems/logic/", "res://mods-unpacked/IanGavilan-Sprout/content/systems/logic/"]:
+		var s = load(base + file)
+		if s != null:
+			return s
+	return null
+
+
+func _total_for(ops: Array, partner: int) -> int:
+	var t := 0
+	for o in ops:
+		if o["partner"] == partner:
+			t += abs(int(o["delta"]))
+	return t
+
+
+func _signed_total_for(ops: Array, partner: int) -> int:
+	var t := 0
+	for o in ops:
+		if o["partner"] == partner:
+			t += int(o["delta"])
+	return t
+
+
+func _only_touches(ops: Array, partner: int) -> bool:
+	for o in ops:
+		if o["partner"] != partner:
+			return false
+	return true
+
+
+# True if every op that RELEASES the old partner appears before every op that
+# APPLIES to the new partner (release-before-apply ordering guarantee).
+func _release_precedes_apply(ops: Array, old_partner: int, new_partner: int) -> bool:
+	var last_release := -1
+	var first_apply := ops.size()
+	for i in range(ops.size()):
+		if ops[i]["partner"] == old_partner:
+			last_release = i
+		elif ops[i]["partner"] == new_partner and first_apply == ops.size():
+			first_apply = i
+	return last_release < first_apply
+
+
+func _approx(a: float, b: float, eps := 0.01) -> bool:
+	return abs(a - b) <= eps
+
+
+func _expect(cond: bool, label: String) -> void:
+	if cond:
+		_pass += 1
+		print("  ok   " + label)
+	else:
+		_fail += 1
+		printerr("  FAIL " + label)

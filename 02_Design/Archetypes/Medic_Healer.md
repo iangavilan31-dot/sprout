@@ -5,7 +5,7 @@ status: draft
 ---
 # Archetype Spec — Medic (healer)
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 3 · **Owner:** Director · **id:** `sprout_char_medic`
+**Status:** Mend heal-over-time core IMPLEMENTED (2026-07-05; shield + self-heal-reduction math tested, runtimes game-gated) · **Phase:** 3 · **Owner:** Director · **id:** `sprout_char_medic`
 
 > Transport-agnostic. Online adds only that healing applied to the partner and overheal-to-shield conversion are host-authoritative reliable-ish state (HP is truth on the host). Player-facing design is identical.
 
@@ -75,5 +75,7 @@ Per-player, never assume player 0: `mend_target_id` (nearest injured partner in 
 - [ ] Feels distinct from vanilla Doctor in silhouette and kit read (naive-viewer check).
 - [ ] All state per-player; a heal error fails soft. Verified in a real 2-player session.
 
-## Implementation notes (for after GATE 0 resolves)
-Add via ContentLoader. Mend hooks the partner's healing path; overheal-to-shield adds a temporary shield resource on the partner (host-authoritative online). Self-heal reduction wraps the Medic's own heal intake. Iterate players by id for target selection. Do not build until GATE 0 resolves.
+## Implementation status (updated 2026-07-05)
+The Mend heal-over-time **core is built** (correcting the old "do not build until GATE 0" note; this is additive — it only CALLS the vanilla heal, so it needs neither the netcode RUN nor combat-flow interception).
+- **Built + verified:** `content/systems/medic_mend.gd` (runtime) + `content/systems/logic/mend_logic.gd` (pure accrual/routing math). Per-tick: pick the nearest injured partner in range, accrue the fractional heal rate into whole HP (carry preserved so the long-run rate is exact), and apply via the vanilla `player.on_healing_effect(value)` (caps to missing HP, fires the vanilla `healed` signal). Iterates players by id. Math unit-tested headless (in `test_logic.gd`); node parse-verified in Godot 3.6.
+- **Still gated (touch vanilla damage/heal flow → need live side-effect verification):** overheal-to-shield needs a custom absorb layer on `take_damage` (same interception class as the Anchor Guard); weak self-heal needs a `player.gd` `on_healing_effect` extension to scale the Medic's own intake. Both have their pure math already written + tested (`MendLogic.route_heal`, `MendLogic.self_heal`), ready to wrap at the game. Plus: `CharacterData` registration (dormant until then; do not register a half-character), heal visuals/particles (art), and tuning (`MEND_RATE_PER_SEC`, `MEND_RANGE_PX`).
