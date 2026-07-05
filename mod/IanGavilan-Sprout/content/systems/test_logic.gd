@@ -27,6 +27,7 @@ func _init() -> void:
 	var L = _load_logic("link_logic.gd")
 	var G = _load_logic("guard_logic.gd")
 	var M = _load_logic("mend_logic.gd")
+	var S = _load_logic("synergy_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -39,6 +40,8 @@ func _init() -> void:
 		_test_guard(G)
 	if M != null:
 		_test_mend(M)
+	if S != null:
+		_test_synergy(S)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -118,7 +121,48 @@ func _test_mend(M) -> void:
 	_expect(M.self_heal(10, 50) == 5, "self-heal reduced 50%% -> 5")
 
 
+# --- SynergyLogic (Shared Progression) ----------------------------------------
+func _test_synergy(S) -> void:
+	var conduit = { "archetype": "conduit", "damage": 5 }
+	var as_carry = { "archetype": "", "attack_speed": 70, "damage": 80 }
+	var glass_cannon = { "archetype": "", "damage": 90, "max_hp": 2 }
+	var anchor = { "archetype": "anchor", "damage": 5, "max_hp": 60 }
+	var medic = { "archetype": "medic", "damage": 3 }
+
+	# Conduit + attack-speed carry -> Feed the Muzzle (directional, self=conduit).
+	var d1 = S.directional_synergies(conduit, as_carry)
+	_expect(_has_id(d1, "feed_the_muzzle"), "conduit + AS carry -> Feed the Muzzle")
+	# Reverse direction (carry as 'self') yields nothing (carry is not an archetype).
+	_expect(S.directional_synergies(as_carry, conduit).size() == 0, "carry->conduit direction is empty")
+
+	# Anchor + glass cannon -> Human Shield (needs BOTH high dmg AND low max_hp).
+	var d2 = S.directional_synergies(anchor, glass_cannon)
+	_expect(_has_id(d2, "human_shield"), "anchor + glass cannon -> Human Shield")
+	# A tanky high-damage partner is NOT glass -> no Human Shield.
+	_expect(not _has_id(S.directional_synergies(anchor, { "damage": 90, "max_hp": 40 }), "human_shield"), "high-HP carry is not glass (no Human Shield)")
+
+	# Medic + damage carry -> Field Medic.
+	_expect(_has_id(S.directional_synergies(medic, glass_cannon), "field_medic"), "medic + carry -> Field Medic")
+
+	# evaluate_pair dedups and is order-independent for the pair result.
+	var pair = S.evaluate_pair(conduit, as_carry)
+	_expect(_has_id(pair["synergies"], "feed_the_muzzle"), "evaluate_pair surfaces the synergy either order")
+
+	# Team warning: two low-damage kits -> No Kill Button (symmetric).
+	var warn = S.team_warnings(conduit, medic)
+	_expect(_has_id(warn, "no_kill_button"), "conduit + medic (no carry) -> No Kill Button warning")
+	# A pair WITH a carry does not warn.
+	_expect(S.team_warnings(conduit, as_carry).size() == 0, "a pair with a carry raises no warning")
+
+
 # --- helpers ------------------------------------------------------------------
+func _has_id(items: Array, id: String) -> bool:
+	for it in items:
+		if it["id"] == id:
+			return true
+	return false
+
+
 func _load_logic(file: String):
 	for base in ["res://content/systems/logic/", "res://mods-unpacked/IanGavilan-Sprout/content/systems/logic/"]:
 		var s = load(base + file)

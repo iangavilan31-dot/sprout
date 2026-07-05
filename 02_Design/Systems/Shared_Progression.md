@@ -5,7 +5,7 @@ status: draft
 ---
 # System Spec — Shared Progression v1 (Team Synergy)
 
-**Status:** draft (design-ahead; implementation waits on GATE 0 + environment) · **Phase:** 2 · **Owner:** Director
+**Status:** data layer + synergy recognition IMPLEMENTED (2026-07-05; logic verified headless, node parse-verified); only the on-screen readout is gated · **Phase:** 2 · **Owner:** Director
 
 > Transport-agnostic. Online adds only that each player's build summary is host-authoritative state mirrored to the partner. Shared-screen reads it locally. Player-facing design is identical.
 
@@ -52,5 +52,7 @@ Per-player, never assume player 0: `build_summary` keyed by player id, recompute
 - [ ] No second currency or parallel economy is introduced (verified against [[Brotato_Reference]]).
 - [ ] Solo and 3 to 4 player cases do not error; detection failure fails soft.
 
-## Implementation notes (for after GATE 0 resolves)
-Build summaries read vanilla stat and inventory state through getters/signals (annotate `# VANILLA-COUPLING:`); never duplicate the economy. Keep the synergy table data-driven so new co-op items/archetypes can register synergies without code changes. Iterate players by id. Do not build until GATE 0 resolves.
+## Implementation status (updated 2026-07-05)
+Built — this is additive and read-only against vanilla state (it never duplicates the economy), so it needed neither the netcode RUN nor combat-flow interception.
+- **Built + verified:** `content/systems/team_synergy.gd` (runtime) + `content/systems/logic/synergy_logic.gd` (pure, data-driven rule table + evaluator). The runtime builds each player's summary from vanilla reads (`RunData.get_player_character` + `RunData.get_stat`), evaluates every pair on a slow cadence, debounces to prevent flicker (per the edge-case note), fires a one-shot `synergy_activated` cue, and exposes a read-only API (`get_build_summary`, `get_active_synergies`) for the readout + in-wave glyph. v1 synergies: **Feed the Muzzle** (Conduit + attack-speed carry), **Life Conduit** (Conduit + life-steal), **Human Shield** (Anchor + glass cannon), **Field Medic** (Medic + damage carry), plus the **No Kill Button** team warning ("who is your damage?"). The matcher + rules are unit-tested headless (8 cases in `test_logic.gd`, 31/31 total); the node parse-verifies in Godot 3.6. The synergy table is data-driven: new archetypes/items add a rule row, no code change.
+- **Still gated:** the on-screen [[Combined_Build_Readout]] surface (art/scene) and the in-wave synergy glyph consume this layer; and 2p verification that the summaries match real builds. The data substrate they read is ready.

@@ -24,6 +24,7 @@ const SYSTEMS := [
 	["CoopItems", "coop_items.gd"],       # conditional co-op item buffs (Set 1)
 	["ConduitLink", "conduit_link.gd"],   # Conduit archetype stat-transfer Link
 	["MedicMend", "medic_mend.gd"],       # Medic archetype heal-over-time Mend
+	["TeamSynergy", "team_synergy.gd"],   # Shared Progression: build layer + synergy recognition
 ]
 
 var content_registered := false
