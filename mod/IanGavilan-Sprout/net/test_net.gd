@@ -28,6 +28,7 @@ func _init() -> void:
 	var IB = _load_net("interp_buffer.gd")
 	var RC = _load_net("reconcile.gd")
 	var SN = _load_net("snapshot.gd")
+	var VH = _load_net("version_handshake.gd")
 
 	if P == null or IB == null or RC == null or SN == null:
 		push_error("[test_net] could not load net scripts; run from a project with net/ at res://net/")
@@ -38,6 +39,8 @@ func _init() -> void:
 	_test_reconcile(RC)
 	_test_interp(IB)
 	_test_snapshot(SN)
+	if VH != null:
+		_test_handshake(VH)
 
 	print("\n[test_net] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -71,6 +74,32 @@ func _test_reconcile(RC) -> void:
 	# ease never overshoots the target
 	var near = RC.reconcile(Vector2.ZERO, Vector2(5, 0), 1.0)
 	_expect(near.x <= 5.0 + 0.001, "reconcile never overshoots target")
+
+
+# --- version handshake (robustness D) -----------------------------------------
+func _test_handshake(VH) -> void:
+	# semver parsing, with missing parts and malformed input.
+	var v = VH.parse_semver("1.2.3")
+	_expect(v["ok"] and v["major"] == 1 and v["minor"] == 2 and v["patch"] == 3, "semver 1.2.3 parses")
+	_expect(VH.parse_semver("2")["major"] == 2, "semver with missing parts defaults to 0")
+	_expect(not VH.parse_semver("1.x.0")["ok"], "non-numeric semver part -> not ok")
+
+	var v010 = VH.local_info("0.1.0")
+	# identical installs -> ok.
+	var same = VH.check(v010, VH.local_info("0.1.0"))
+	_expect(same["ok"] and same["severity"] == VH.SEV_OK, "identical installs -> OK")
+	# minor/patch differ -> playable WARN.
+	var minor = VH.check(v010, VH.local_info("0.1.5"))
+	_expect(minor["ok"] and minor["severity"] == VH.SEV_WARN, "patch differ -> playable WARN")
+	# major differ -> FATAL, cannot connect.
+	var major = VH.check(v010, VH.local_info("1.0.0"))
+	_expect(not major["ok"] and major["severity"] == VH.SEV_FATAL, "major differ -> FATAL")
+	# protocol differ -> FATAL even if the semver matches.
+	var proto = VH.check(v010, { "mod": "0.1.0", "protocol": 99 })
+	_expect(not proto["ok"] and proto["severity"] == VH.SEV_FATAL, "protocol differ -> FATAL")
+	# missing/garbled remote info -> FATAL, never a crash (fail soft).
+	_expect(not VH.check(v010, {})["ok"], "remote with no info -> FATAL, no crash")
+	_expect(not VH.check(v010, VH.local_info("bad.version"))["ok"], "unreadable remote semver -> FATAL")
 
 
 # --- interp_buffer ------------------------------------------------------------

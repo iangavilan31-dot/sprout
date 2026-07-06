@@ -35,6 +35,7 @@ func _init() -> void:
 	var CI = _load_logic("coop_items_logic.gd")
 	var CI3 = _load_logic("coop_items_set3_logic.gd")
 	var CC = _load_logic("coop_characters_logic.gd")
+	var SE = _load_logic("shared_economy_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -61,6 +62,8 @@ func _init() -> void:
 		_test_coop_items_set3(CI3)
 	if CC != null:
 		_test_coop_characters(CC)
+	if SE != null:
+		_test_shared_economy(SE)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -391,6 +394,27 @@ func _test_coop_characters(CC) -> void:
 	_expect(CC.sentinel_lowest_ally({ 0: 0.5 }, 0) == -1, "sentinel: no ally -> -1 (nothing to shield)")
 	_expect(_approxf(CC.sentinel_decay(10.0, 1.0), 8.0), "sentinel: shield decays 2/sec")
 	_expect(_approxf(CC.sentinel_decay(1.0, 1.0), 0.0), "sentinel: shield decay floors at 0")
+
+
+# --- SharedEconomyLogic (robustness: host-authoritative economy races) --------
+func _test_shared_economy(SE) -> void:
+	# Both players buy the LAST item: host order decides, only one gets it.
+	var buys = SE.resolve_buys([{ "buyer": 0, "price": 10 }, { "buyer": 1, "price": 10 }], 1, 100)
+	_expect(buys["results"][0]["granted"] and not buys["results"][1]["granted"], "contested last item: first buyer wins, second denied")
+	_expect(buys["results"][1]["reason"] == SE.REASON_SOLD_OUT, "second buyer told sold_out")
+	_expect(buys["stock"] == 0 and buys["purse"] == 90, "one unit sold, purse debited once (no double-spend)")
+
+	# Shared purse can only cover one of two affordable-looking buys.
+	var funds = SE.resolve_buys([{ "buyer": 0, "price": 15 }, { "buyer": 1, "price": 15 }], 5, 20)
+	_expect(SE.granted_count(funds["results"]) == 1, "shared purse funds only one buy")
+	_expect(funds["results"][1]["reason"] == SE.REASON_NO_FUNDS, "second buy denied for funds, not stock")
+	_expect(funds["purse"] == 5, "purse debited exactly once")
+
+	# Both spend the last material (all-or-nothing): first wins, second nothing.
+	var spend = SE.resolve_spend([{ "buyer": 0, "amount": 5 }, { "buyer": 1, "amount": 5 }], 5)
+	_expect(spend["results"][0]["granted"] and spend["results"][0]["spent"] == 5, "first spender takes the last 5")
+	_expect(not spend["results"][1]["granted"] and spend["results"][1]["spent"] == 0, "second spender gets nothing (no partial debit)")
+	_expect(spend["remaining"] == 0, "balance never goes negative")
 
 
 # --- helpers ------------------------------------------------------------------

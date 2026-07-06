@@ -84,6 +84,13 @@ var _now := 0.0                        # monotonic seconds (Tag Team burst timin
 var _tag_armed := {}                   # player_index -> bool (default true)
 var _tag_burst_end := {}               # player_index -> float (seconds)
 
+# Per-tick cache of RunData.get_player_items(idx). The reconcile reads a player's
+# items ~10x per tick (every item's count + the id lists + best-partner match);
+# caching once per tick keeps the hot path independent of that fan-out (perf pass,
+# Coop_Expansion_Brief C). Rebuilt at the top of _tick_all, cleared at the end so
+# out-of-tick callers (notify_revived) always read live.
+var _items_cache := {}                 # player_index -> Array of item nodes
+
 # Resolved stat hashes (filled on first tick when Keys is available).
 var _h_percent_damage := 0
 var _h_speed := 0
@@ -153,6 +160,11 @@ func _process(delta: float) -> void:
 # one logical-stat map per player, so same-stat contributions sum instead of
 # clobbering (the Set 2 reconcile invariant, now team-wide).
 func _tick_all() -> void:
+	# Cache each live player's item list once for this whole tick (perf).
+	_items_cache.clear()
+	for idx in _players.keys():
+		_items_cache[idx] = RunData.get_player_items(idx)
+
 	_update_tag_team()
 
 	var desired := {}
@@ -169,6 +181,8 @@ func _tick_all() -> void:
 
 	for idx in _players.keys():
 		_apply_desired(idx, _to_hashes(desired[idx]))
+
+	_items_cache.clear()  # out-of-tick callers (notify_revived) read live
 
 
 # The logical-stat buff a player earns for THEMSELVES this tick (Set 1 inline
@@ -315,8 +329,15 @@ func _any_partner_low(idx: int) -> bool:
 	return false
 
 
+# A player's item list, from the per-tick cache when inside a tick, else live.
+func _player_items(player_index: int):
+	if _items_cache.has(player_index):
+		return _items_cache[player_index]
+	return RunData.get_player_items(player_index)
+
+
 func _count_item(player_index: int, item_id: String) -> int:
-	var items = RunData.get_player_items(player_index)
+	var items = _player_items(player_index)
 	if items == null:
 		return 0
 	var n := 0
@@ -331,7 +352,7 @@ func _count_item(player_index: int, item_id: String) -> int:
 # Every item id owned by a player (types may repeat; Kindred dedups to types).
 func _item_ids(player_index: int) -> Array:
 	var out := []
-	var items = RunData.get_player_items(player_index)
+	var items = _player_items(player_index)
 	if items == null:
 		return out
 	for it in items:
