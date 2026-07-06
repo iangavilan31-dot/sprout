@@ -29,6 +29,8 @@ func _init() -> void:
 	var RC = _load_net("reconcile.gd")
 	var SN = _load_net("snapshot.gd")
 	var VH = _load_net("version_handshake.gd")
+	var VJ = _load_net("voice_jitter.gd")
+	var VG = _load_net("voice_gate.gd")
 
 	if P == null or IB == null or RC == null or SN == null:
 		push_error("[test_net] could not load net scripts; run from a project with net/ at res://net/")
@@ -41,6 +43,10 @@ func _init() -> void:
 	_test_snapshot(SN)
 	if VH != null:
 		_test_handshake(VH)
+	if VJ != null:
+		_test_voice_jitter(VJ)
+	if VG != null:
+		_test_voice_gate(VG)
 
 	print("\n[test_net] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -100,6 +106,67 @@ func _test_handshake(VH) -> void:
 	# missing/garbled remote info -> FATAL, never a crash (fail soft).
 	_expect(not VH.check(v010, {})["ok"], "remote with no info -> FATAL, no crash")
 	_expect(not VH.check(v010, VH.local_info("bad.version"))["ok"], "unreadable remote semver -> FATAL")
+
+
+# --- voice jitter buffer (voice chat B) ---------------------------------------
+func _test_voice_jitter(VJ) -> void:
+	# In-order playout: buffer 3 frames (60ms) -> ready -> pop them in sequence.
+	var b = VJ.new()
+	b.push(0, "a"); b.push(1, "b"); b.push(2, "c")
+	_expect(_approxf(b.buffered_ms(), 60.0) and b.ready_to_start(), "jitter: 3 frames = 60ms, ready to start")
+	_expect(b.start(), "jitter: start() succeeds with buffered audio")
+	var p0 = b.pop()
+	_expect(p0 != null and p0["frame"] == "a" and not p0["conceal"], "jitter: pops frame 0 first")
+	b.pop()
+	var p2 = b.pop()
+	_expect(p2["frame"] == "c", "jitter: pops frames in order")
+	_expect(b.pop() == null, "jitter: underrun returns null (holds cursor)")
+
+	# Out-of-order + loss: frame 1 never arrives; a later frame does -> conceal it.
+	var b2 = VJ.new()
+	b2.push(0, "x"); b2.push(2, "z")   # 1 is lost
+	b2.start()
+	_expect(b2.pop()["frame"] == "x", "jitter: plays frame 0")
+	var c = b2.pop()
+	_expect(c != null and c["conceal"] and c["frame"] == null, "jitter: lost frame 1 -> conceal + skip")
+	_expect(b2.pop()["frame"] == "z", "jitter: resumes at frame 2 after conceal")
+
+	# Late + duplicate frames are dropped, never replayed.
+	var b3 = VJ.new()
+	b3.push(0, "m"); b3.push(1, "n"); b3.start(); b3.pop()  # played 0, cursor at 1
+	b3.push(0, "late")   # too late (< cursor)
+	b3.push(1, "dup")    # duplicate of a queued frame
+	_expect(b3.pop()["frame"] == "n", "jitter: late/dup frames ignored, original 1 plays")
+
+	# Latency cap: a burst beyond MAX_BUFFER_MS drops the oldest frames.
+	var b4 = VJ.new()
+	for i in range(20):  # 20 * 20ms = 400ms, over the 200ms cap
+		b4.push(i, i)
+	_expect(b4.buffered_ms() <= 200.0 + 0.001, "jitter: buffer trims to the latency cap")
+
+
+# --- voice gate (PTT + VAD, voice chat B) -------------------------------------
+func _test_voice_gate(VG) -> void:
+	# Push-to-talk always transmits regardless of level.
+	_expect(VG.step(true, false, 0.0, false, 0.0, 20.0)["transmit"], "gate: PTT held -> transmit even when silent")
+	# VAD off + no PTT -> silent.
+	_expect(not VG.step(false, false, 0.9, false, 0.0, 20.0)["transmit"], "gate: VAD off, no PTT -> no transmit")
+	# VAD opens on a loud frame, refreshing the hangover tail.
+	var open = VG.step(false, true, 0.1, false, 0.0, 20.0)
+	_expect(open["transmit"] and _approxf(open["hangover_ms"], VG.HANGOVER_MS), "gate: VAD opens on loud input")
+	# Hysteresis band (below OPEN, above CLOSE) sustains an already-open mic.
+	_expect(VG.step(false, true, 0.03, true, VG.HANGOVER_MS, 20.0)["transmit"], "gate: hysteresis band sustains transmit")
+	# A brand-new (was_transmitting=false) quiet-band frame does NOT open.
+	_expect(not VG.step(false, true, 0.03, false, 0.0, 20.0)["transmit"], "gate: quiet band does not open a closed mic")
+	# Hangover tail: below CLOSE but tail remains -> keep going, decay it.
+	var tail = VG.step(false, true, 0.01, true, 300.0, 100.0)
+	_expect(tail["transmit"] and _approxf(tail["hangover_ms"], 200.0), "gate: tail keeps transmit, decays hangover")
+	# Tail expired -> close.
+	_expect(not VG.step(false, true, 0.01, true, 50.0, 100.0)["transmit"], "gate: expired tail closes the mic")
+
+	# Bandwidth budget: a ~40-byte Opus frame at 20ms is 16 kbps; two peers ~32.
+	_expect(_approxf(VG.stream_kbps(40), 16.0, 0.1), "gate: 40B/20ms frame = 16 kbps per stream")
+	_expect(VG.total_kbps(40, 2) < 40.0, "gate: two voice streams stay well under a few dozen kbps")
 
 
 # --- interp_buffer ------------------------------------------------------------
@@ -163,6 +230,10 @@ func _index(rows: Array) -> Dictionary:
 
 func _approx(a: Vector2, b: Vector2, eps := 0.01) -> bool:
 	return a.distance_to(b) <= eps
+
+
+func _approxf(a: float, b: float, eps := 0.01) -> bool:
+	return abs(a - b) <= eps
 
 
 func _expect(cond: bool, label: String) -> void:
