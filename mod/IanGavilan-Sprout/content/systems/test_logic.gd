@@ -33,6 +33,7 @@ func _init() -> void:
 	var B = _load_logic("bulwark_logic.gd")
 	var C = _load_logic("clinger_logic.gd")
 	var CI = _load_logic("coop_items_logic.gd")
+	var CI3 = _load_logic("coop_items_set3_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -55,6 +56,8 @@ func _init() -> void:
 		_test_clinger(C)
 	if CI != null:
 		_test_coop_items(CI)
+	if CI3 != null:
+		_test_coop_items_set3(CI3)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -277,6 +280,58 @@ func _test_coop_items(CI) -> void:
 	var merged = CI.merge_desired([{ "damage": 12, "range": 15 }, {}, { "damage": 30, "attack_speed": 20, "speed": 15 }])
 	_expect(_geti(merged, "damage") == 42, "merge: same-stat contributions sum (12+30=42)")
 	_expect(_geti(merged, "range") == 15 and _geti(merged, "attack_speed") == 20 and _geti(merged, "speed") == 15, "merge: distinct stats pass through")
+
+
+# --- CoopItemsSet3Logic (Co-op Items, Set 3, features 14 to 21) ---------------
+func _test_coop_items_set3(CI3) -> void:
+	# 14. Split Focus: different targets + a living partner -> +Damage; solo dead.
+	_expect(_geti(CI3.split_focus_desired(true, true, 1), "damage") == 18, "split focus: different targets -> +18 dmg")
+	_expect(CI3.split_focus_desired(true, false, 1).size() == 0, "split focus: same target -> nothing")
+	_expect(CI3.split_focus_desired(false, true, 1).size() == 0, "split focus: no partner -> dead pick")
+	_expect(_geti(CI3.split_focus_desired(true, true, 2), "damage") == 36, "split focus: 2 copies double")
+
+	# 17. Twin Engines: +Engineering per partner turret, capped, solo dead.
+	_expect(_geti(CI3.twin_engines_desired(true, 3, 1), "engineering") == 12, "twin engines: 3 turrets -> +12 eng")
+	_expect(_geti(CI3.twin_engines_desired(true, 99, 1), "engineering") == 24, "twin engines: capped at 6 turrets -> +24 eng")
+	_expect(CI3.twin_engines_desired(true, 0, 1).size() == 0, "twin engines: no partner turrets -> nothing")
+	_expect(CI3.twin_engines_desired(false, 5, 1).size() == 0, "twin engines: no partner -> dead pick")
+
+	# 19. Tag Team: edge-triggered cross with hysteresis, then a timed burst.
+	var e_cross = CI3.tag_team_edge(20.0, true)
+	_expect(e_cross["fire"] and not e_cross["armed"], "tag team: armed + close -> fires + disarms")
+	var e_adj = CI3.tag_team_edge(20.0, false)
+	_expect(not e_adj["fire"] and not e_adj["armed"], "tag team: disarmed + still close -> no re-fire (hysteresis)")
+	var e_rearm = CI3.tag_team_edge(200.0, false)
+	_expect(not e_rearm["fire"] and e_rearm["armed"], "tag team: separated far -> re-arms, no fire")
+	_expect(_geti(CI3.tag_team_desired(true, 1), "speed") == 25, "tag team: burst active -> +25 speed")
+	_expect(CI3.tag_team_desired(false, 1).size() == 0, "tag team: no burst -> nothing")
+
+	# 21. Rally Banner: while YOU are low, PARTNER gets +Damage; solo dead.
+	_expect(_geti(CI3.rally_banner_partner_grant(true, 0.2, 1), "damage") == 25, "rally banner: self low -> partner +25 dmg")
+	_expect(CI3.rally_banner_partner_grant(true, 0.5, 1).size() == 0, "rally banner: self healthy -> nothing")
+	_expect(CI3.rally_banner_partner_grant(false, 0.1, 1).size() == 0, "rally banner: no partner -> dead pick")
+
+	# 15. Overwatch: +% only vs an enemy attacking your partner; solo 0.
+	_expect(CI3.overwatch_bonus_pct(true, true, 1) == 35, "overwatch: enemy attacking partner -> +35%")
+	_expect(CI3.overwatch_bonus_pct(true, false, 1) == 0, "overwatch: enemy not on partner -> +0%")
+	_expect(CI3.overwatch_bonus_pct(false, true, 1) == 0, "overwatch: no partner -> +0%")
+
+	# 16. Sympathetic Crit: stacks add + cap; bonus = stacks * per-stack.
+	_expect(CI3.sympathetic_add_stack(0, 1) == 1 and CI3.sympathetic_add_stack(4, 1) == 5, "sympathetic: stacks climb toward cap")
+	_expect(CI3.sympathetic_add_stack(5, 1) == 5, "sympathetic: stacks cap at 5")
+	_expect(CI3.sympathetic_crit_bonus(3) == 9 and CI3.sympathetic_crit_bonus(0) == 0, "sympathetic: bonus = stacks*3")
+
+	# 18. Second Heart: saves once, only if lethal + partner alive + charge intact.
+	_expect(CI3.second_heart_should_save(true, true, false, 1), "second heart: lethal + partner alive + unused -> save")
+	_expect(not CI3.second_heart_should_save(true, true, true, 1), "second heart: already used -> no save")
+	_expect(not CI3.second_heart_should_save(true, false, false, 1), "second heart: partner dead -> no save")
+	_expect(not CI3.second_heart_should_save(false, true, false, 1), "second heart: non-lethal hit -> no save")
+
+	# 20. Shared Reserves: only overheal spills, capped, never negative.
+	_expect(CI3.shared_reserves_spill(10, 4, 0, 1) == 6, "shared reserves: 10 heal - 4 missing -> 6 shield")
+	_expect(CI3.shared_reserves_spill(10, 12, 0, 1) == 0, "shared reserves: no overheal -> 0 shield")
+	_expect(CI3.shared_reserves_spill(30, 0, 0, 1) == 15, "shared reserves: big overheal capped to 15")
+	_expect(CI3.shared_reserves_spill(30, 0, 12, 1) == 3, "shared reserves: existing shield eats the cap room")
 
 
 # --- helpers ------------------------------------------------------------------

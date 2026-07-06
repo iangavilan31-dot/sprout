@@ -37,6 +37,7 @@ const STAT_HARVESTING := "stat_harvesting"
 # Tiers (ItemParentData.Tier enum): COMMON=0, UNCOMMON=1, RARE=2, LEGENDARY=3.
 const TIER_COMMON := 0
 const TIER_UNCOMMON := 1
+const TIER_RARE := 2
 
 # Co-op item ids (must match content/systems/coop_items.gd).
 # Set 1
@@ -47,6 +48,15 @@ const ID_SECOND_WIND := "sprout_item_second_wind"
 const ID_COVERING_FIRE := "sprout_item_covering_fire"
 const ID_KINDRED := "sprout_item_kindred"
 const ID_LAST_STAND := "sprout_item_last_stand"
+# Set 3 (Coop_Expansion_Brief features 14 to 21)
+const ID_SPLIT_FOCUS := "sprout_item_split_focus"
+const ID_OVERWATCH := "sprout_item_overwatch"
+const ID_SYMPATHETIC_CRIT := "sprout_item_sympathetic_crit"
+const ID_TWIN_ENGINES := "sprout_item_twin_engines"
+const ID_SECOND_HEART := "sprout_item_second_heart"
+const ID_TAG_TEAM := "sprout_item_tag_team"
+const ID_SHARED_RESERVES := "sprout_item_shared_reserves"
+const ID_RALLY_BANNER := "sprout_item_rally_banner"
 
 const DISPLAY_EFFECT_PATH := "res://mods-unpacked/IanGavilan-Sprout/content/effects/coop_display_effect.gd"
 # Placeholder icon so items render without a crash before real art lands (art is
@@ -111,6 +121,31 @@ func _build_items() -> Array:
 	items.append(_make_coop_item(
 		ID_LAST_STAND, "Last Stand", TIER_UNCOMMON, 25,
 		"While your partner is down and you are the last one standing: +30% Damage, +20% Attack Speed, +15% Speed."))
+	# --- Set 3 (Coop_Expansion_Brief features 14 to 21) ---
+	items.append(_make_coop_item(
+		ID_SPLIT_FOCUS, "Split Focus", TIER_COMMON, 8,
+		"+18% Damage while you and your partner attack different targets."))
+	items.append(_make_coop_item(
+		ID_OVERWATCH, "Overwatch", TIER_UNCOMMON, 20,
+		"+35% Damage against enemies that are attacking your partner."))
+	items.append(_make_coop_item(
+		ID_SYMPATHETIC_CRIT, "Sympathetic Crit", TIER_UNCOMMON, 25,
+		"Your critical hits grant your partner up to +15% Crit Chance, decaying over time."))
+	items.append(_make_coop_item(
+		ID_TWIN_ENGINES, "Twin Engines", TIER_UNCOMMON, 20,
+		"+4 Engineering for each turret your partner has fielded (up to 6)."))
+	items.append(_make_coop_item(
+		ID_SECOND_HEART, "Second Heart", TIER_RARE, 40,
+		"Once per run, survive a lethal hit at 1 HP if your partner is still alive."))
+	items.append(_make_coop_item(
+		ID_TAG_TEAM, "Tag Team", TIER_COMMON, 8,
+		"When you and your partner cross paths, you both gain +25% Speed for 2 seconds."))
+	items.append(_make_coop_item(
+		ID_SHARED_RESERVES, "Shared Reserves", TIER_UNCOMMON, 20,
+		"Your partner's overheal spills to you as shield (up to 15)."))
+	items.append(_make_coop_item(
+		ID_RALLY_BANNER, "Rally Banner", TIER_UNCOMMON, 20,
+		"While you are below 30% HP, your partner gains +25% Damage."))
 	return items
 
 

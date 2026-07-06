@@ -53,6 +53,10 @@ func _run() -> void:
 	_test_last_stand_last_one_up()
 	_test_last_stand_solo_never()
 	_test_coop_items_same_stat_stacks()
+	_test_twin_engines_partner_turrets()
+	_test_rally_banner_cross_grant()
+	_test_tag_team_cross_burst()
+	_test_split_focus_targets()
 	print("\n[test_runtime] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
 
@@ -229,6 +233,106 @@ func _test_coop_items_same_stat_stacks() -> void:
 
 	_expect(_has_call(_ts.calls, "add", 1, 27, 0), "Buddy + Kindred on Damage sum to a single +27 add")
 	_expect(_damage_add_count(_ts.calls, 1, 0) == 1, "same-stat buffs reconcile in ONE op, not two clobbering writes")
+
+
+# --- CoopItemsSystem (Set 3) wiring ------------------------------------------
+# Hashes match the Keys stub: percent_damage=1, attack_speed=2, speed=3,
+# engineering=7, range=8.
+
+# 17. Twin Engines: holder (idx 0), partner (idx 1) fielding 3 structures ->
+# +4*3 = +12 Engineering on the HOLDER (reads RunData.get_nb_structures).
+func _test_twin_engines_partner_turrets() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_twin_engines"] }
+	_rd.structures = { 1: 3 }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(60, 0)))
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 7, 12, 0), "Twin Engines: 3 partner turrets -> +12 Engineering on the holder")
+
+
+# 21. Rally Banner: holder (idx 0) below 30% HP grants the PARTNER (idx 1), not
+# itself, +25 Damage. Verifies the cross-player grant lands on the recipient.
+func _test_rally_banner_cross_grant() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_rally_banner"] }
+	_rd.health = { 0: [2, 10], 1: [10, 10] }  # holder at 20% HP, partner full
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(60, 0)))
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 25, 1), "Rally Banner: self low -> partner (idx 1) gets +25 Damage")
+	_expect(not _touches_index(_ts.calls, 0), "Rally Banner: the low holder buffs the partner, never itself")
+
+
+# 19. Tag Team: two potatoes cross (within CROSS_PX) -> both hold a +25 Speed
+# burst the same tick (edge fires, burst active while the timer runs).
+func _test_tag_team_cross_burst() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_tag_team"], 1: ["sprout_item_tag_team"] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(20, 0)))  # crossing (<= 44px)
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 3, 25, 0), "Tag Team: a cross grants +25 Speed to player 0")
+	_expect(_has_call(_ts.calls, "add", 3, 25, 1), "Tag Team: a cross grants +25 Speed to player 1")
+
+
+# 14. Split Focus: holder (idx 0) and partner (idx 1) with a DIFFERENT nearest
+# enemy each -> +18 Damage on the holder (reads EntitySpawner.enemies).
+func _test_split_focus_targets() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_split_focus"] }
+	_install_spawner([Vector2(10, 0), Vector2(490, 0)])  # one enemy near each potato
+
+	var sys = _new_system("coop_items.gd")
+	# Split Focus reads the tree (EntitySpawner), so the system must live in it.
+	get_root().add_child(sys)
+	sys.set_process(false)  # drive it manually, no engine double-tick
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(500, 0)))  # far apart, different nearest enemy
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 18, 0), "Split Focus: different nearest targets -> +18 Damage on the holder")
+	sys.queue_free()
+	_remove_spawner()
+
+
+# Build a stub current_scene with an EntitySpawner child holding enemy Node2Ds at
+# the given positions, matching what _gather_enemies() reads in a real run.
+func _install_spawner(positions: Array) -> void:
+	var scene = Node.new()
+	scene.name = "StubScene"
+	var spawner = load("res://mods-unpacked/IanGavilan-Sprout/content/systems/test_runtime/stubs/StubSpawner.gd").new()
+	spawner.name = "EntitySpawner"
+	scene.add_child(spawner)
+	get_root().add_child(scene)
+	var enemies := []
+	for p in positions:
+		var e = Node2D.new()
+		spawner.add_child(e)
+		e.global_position = p
+		enemies.append(e)
+	spawner.enemies = enemies
+	set_current_scene(scene)
+
+
+func _remove_spawner() -> void:
+	var scene = current_scene
+	if scene != null:
+		set_current_scene(null)
+		scene.queue_free()
 
 
 func _damage_add_count(calls: Array, h: int, idx: int) -> int:

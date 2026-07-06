@@ -14,6 +14,7 @@ var characters := {}   # player_index -> my_id String
 var stats := {}        # "index:hash" -> value
 var health := {}       # player_index -> [current, max]
 var items := {}        # player_index -> Array of item-id String
+var structures := {}   # player_index -> turret/structure count (Twin Engines)
 var player_count := 2  # runs default to a duo in the wiring tests
 
 
@@ -22,7 +23,12 @@ func reset():
 	stats = {}
 	health = {}
 	items = {}
+	structures = {}
 	player_count = 2
+
+
+func get_nb_structures(idx):
+	return int(structures.get(idx, 0))
 
 
 func get_player_count():
