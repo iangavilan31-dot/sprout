@@ -38,6 +38,7 @@ func _init() -> void:
 	var SE = _load_logic("shared_economy_logic.gd")
 	var EN = _load_logic("coop_encounters_logic.gd")
 	var WP = _load_logic("coop_weapons_logic.gd")
+	var PAL = _load_logic("coop_palette_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -70,6 +71,8 @@ func _init() -> void:
 		_test_encounters(EN)
 	if WP != null:
 		_test_weapons(WP)
+	if PAL != null:
+		_test_palette(PAL)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -508,6 +511,35 @@ func _test_weapons(WP) -> void:
 	_expect(pact["damage"] == 100 and pact["hp_cost"] == 20 and pact["partner_heal"] == 30, "pact cannon: 20 HP cost -> partner heals 30")
 	var pact_solo = WP.pact_fire(100, false)
 	_expect(pact_solo["hp_cost"] == 20 and pact_solo["partner_heal"] == 0, "pact cannon: solo still bleeds, heals nobody")
+
+
+# --- CoopPaletteLogic (UX readability, colorblind-safe per-player colors) ------
+func _test_palette(PAL) -> void:
+	# The 2-player center (P1 vs P2) must be distinct in both hue and brightness.
+	var p1 = PAL.player_color(0)
+	var p2 = PAL.player_color(1)
+	_expect(PAL.distinct(p1, p2), "palette: P1 and P2 are distinguishable")
+	_expect(abs(PAL.relative_luminance(p1) - PAL.relative_luminance(p2)) >= 0.12, "palette: P1/P2 differ in luminance (grayscale-safe)")
+
+	# All four players are pairwise distinct.
+	var all_ok := true
+	for i in range(4):
+		for j in range(i + 1, 4):
+			if not PAL.distinct(PAL.player_color(i), PAL.player_color(j)):
+				all_ok = false
+	_expect(all_ok, "palette: all 4 player colors are pairwise distinct")
+
+	# Index wraps and an invalid index yields a neutral (never a crash).
+	_expect(PAL.player_color(4) == PAL.player_color(0), "palette: index wraps past 4 players")
+	_expect(PAL.player_color(-1) == PAL.NEUTRAL, "palette: invalid index -> neutral white")
+
+	# Glyph roles resolve for the co-op states; unknown state -> empty (no crash).
+	_expect(PAL.glyph_for("downed") != "" and PAL.glyph_for("speaking") != "", "palette: downed/speaking glyphs exist")
+	_expect(PAL.glyph_for("nonsense") == "", "palette: unknown state -> empty glyph")
+
+	# Contrast check: a player color reads against a dark field, not against itself.
+	_expect(PAL.readable_on(PAL.player_color(1), Color(0.05, 0.05, 0.05)), "palette: amber reads on a dark field")
+	_expect(not PAL.readable_on(p1, p1), "palette: a color is not readable on itself")
 
 
 # --- helpers ------------------------------------------------------------------
