@@ -18,9 +18,10 @@ Items, weapons, enemies, bosses. Use the matching template in [[06_Templates]]. 
 
 ### Items
 - **Co-op Items, Set 1** — [[Coop_Items_Set_1]] · all Pillar PASS. Buddy System (+Damage near partner), Second Wind (+Attack Speed after being revived), Guardian Instinct (+Speed while partner is low).
+- **Co-op Items, Set 2** — [[Coop_Items_Set_2]] · all Pillar PASS, IMPLEMENTED + headless-verified. Covering Fire (+Damage/+Range while spread out), Kindred (+Damage per shared item type), Last Stand (comeback burst while you are the last one up). Deliberately different co-op conditions from Set 1.
 
 ## Planned (Icebox, not yet specced)
 - Weapons: more combo weapons following the Relay pattern (a melee pair, a shield/support weapon).
-- Items: more co-op items (e.g., matching-set bonuses, trade-reward items).
+- Items: trade-reward items (given/received via [[Item_Trading]]); the matching-set idea is now shipped as Kindred in Set 2.
 - Enemies: a third co-op enemy (e.g., a linked healing pair for focus-fire coordination).
 - Bosses: a second cooperative boss with a different two-target verb.

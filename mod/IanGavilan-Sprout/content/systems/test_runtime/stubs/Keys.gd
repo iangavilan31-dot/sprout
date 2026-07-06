@@ -11,3 +11,4 @@ var stat_max_hp_hash := 4
 var stat_armor_hash := 5
 var stat_lifesteal_hash := 6
 var stat_engineering_hash := 7
+var stat_range_hash := 8

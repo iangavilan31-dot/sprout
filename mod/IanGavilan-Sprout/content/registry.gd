@@ -39,9 +39,14 @@ const TIER_COMMON := 0
 const TIER_UNCOMMON := 1
 
 # Co-op item ids (must match content/systems/coop_items.gd).
+# Set 1
 const ID_BUDDY_SYSTEM := "sprout_item_buddy_system"
 const ID_GUARDIAN_INSTINCT := "sprout_item_guardian_instinct"
 const ID_SECOND_WIND := "sprout_item_second_wind"
+# Set 2
+const ID_COVERING_FIRE := "sprout_item_covering_fire"
+const ID_KINDRED := "sprout_item_kindred"
+const ID_LAST_STAND := "sprout_item_last_stand"
 
 const DISPLAY_EFFECT_PATH := "res://mods-unpacked/IanGavilan-Sprout/content/effects/coop_display_effect.gd"
 # Placeholder icon so items render without a crash before real art lands (art is
@@ -96,6 +101,16 @@ func _build_items() -> Array:
 	items.append(_make_coop_item(
 		ID_GUARDIAN_INSTINCT, "Guardian Instinct", TIER_UNCOMMON, 20,
 		"+20% Speed while your partner is below 30% HP."))
+	# --- Set 2 (02_Design/Content/Coop_Items_Set_2.md) ---
+	items.append(_make_coop_item(
+		ID_COVERING_FIRE, "Covering Fire", TIER_COMMON, 8,
+		"+12% Damage and +15% Range while spread out from your partner."))
+	items.append(_make_coop_item(
+		ID_KINDRED, "Kindred", TIER_UNCOMMON, 20,
+		"+6% Damage for each item you and your partner both own."))
+	items.append(_make_coop_item(
+		ID_LAST_STAND, "Last Stand", TIER_UNCOMMON, 25,
+		"While your partner is down and you are the last one standing: +30% Damage, +20% Attack Speed, +15% Speed."))
 	return items
 
 

@@ -15,11 +15,15 @@ It uses recording **stub autoloads** instead of real Brotato, so like the other
 tests it runs anywhere Godot 3.5/3.6 exists. These files are test-only and are
 NOT loaded by the shipped mod.
 
-## What it covers (8 assertions, all green in Godot 3.6)
+## What it covers (18 assertions, all green in Godot 3.6)
 - Conduit Link applies the correct transfer to the partner; releases it when the
   partner goes out of range; never buffs the Conduit itself.
 - Medic Mend heals an injured partner (and not the full-HP Medic).
 - Team Synergy activates "Feed the Muzzle" after the debounce window.
+- Co-op Items Set 2: Covering Fire pays only when spread out (not when clumped);
+  Kindred scales with shared item types; Last Stand fires only as the last one up
+  and never in a solo run; and Buddy + Kindred on the same stat sum into ONE
+  reconcile op (the buff-stacking fix).
 
 ## How to run
 The runtime nodes reference the Brotato autoloads by name, so the harness must

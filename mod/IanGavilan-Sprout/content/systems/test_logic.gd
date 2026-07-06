@@ -13,8 +13,8 @@ extends SceneTree
 #     godot --path <project> --no-window -s res://content/systems/test_logic.gd
 # (Godot 3.5 uses --no-window; --headless is the 4.x spelling.)
 # Exit code == number of failed assertions (0 = all green).
-# VERIFIED: 63/63 pass in Godot 3.6.stable (2026-07-05). Covers link / guard /
-# mend / synergy / revive / bulwark / clinger pure logic.
+# VERIFIED: 79/79 pass in Godot 3.6.stable (2026-07-05). Covers link / guard /
+# mend / synergy / revive / bulwark / clinger / coop-items (Set 2) pure logic.
 #
 # These tests are also the written self-review: each case states the hand-traced
 # expected value, so the reconcile hand-off logic is reviewable by reasoning.
@@ -32,6 +32,7 @@ func _init() -> void:
 	var R = _load_logic("revive_logic.gd")
 	var B = _load_logic("bulwark_logic.gd")
 	var C = _load_logic("clinger_logic.gd")
+	var CI = _load_logic("coop_items_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -52,6 +53,8 @@ func _init() -> void:
 		_test_bulwark(B)
 	if C != null:
 		_test_clinger(C)
+	if CI != null:
+		_test_coop_items(CI)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -242,7 +245,45 @@ func _test_clinger(C) -> void:
 	_expect(not C.should_detach_solo(6.0, 5.0, false), "in co-op it does NOT auto-detach (partner must free)")
 
 
+# --- CoopItemsLogic (Co-op Items, Set 2) --------------------------------------
+func _test_coop_items(CI) -> void:
+	# Covering Fire: spread out (>= 220px) with a living partner -> +Dmg +Range.
+	var cf = CI.covering_fire_desired(true, 300.0, 1)
+	_expect(_geti(cf, "damage") == 12 and _geti(cf, "range") == 15, "covering fire: spread out -> +12 dmg / +15 range")
+	# Clumped (within the spread threshold) -> nothing (Buddy's job, not this).
+	_expect(CI.covering_fire_desired(true, 100.0, 1).size() == 0, "covering fire: too close -> no bonus")
+	# Solo (no living partner) -> nothing, even at huge distance (co-op rule).
+	_expect(CI.covering_fire_desired(false, 9999.0, 1).size() == 0, "covering fire: no partner -> dead pick")
+	# Stacks per copy.
+	var cf2 = CI.covering_fire_desired(true, 300.0, 2)
+	_expect(_geti(cf2, "damage") == 24 and _geti(cf2, "range") == 30, "covering fire: 2 copies double the bonus")
+
+	# Kindred: distinct shared TYPES, dedup on either side.
+	_expect(CI.shared_type_count(["a", "b", "c"], ["b", "c", "d"]) == 2, "kindred: 2 shared types")
+	_expect(CI.shared_type_count(["a", "a", "b"], ["a", "b", "b"]) == 2, "kindred: duplicates count once (by type)")
+	_expect(CI.shared_type_count(["a"], []) == 0, "kindred: no partner items -> 0 shared")
+	_expect(_geti(CI.kindred_desired(["a", "b", "c"], ["b", "c", "d"], 1), "damage") == 12, "kindred: 2 matches -> +12 dmg")
+	_expect(CI.kindred_desired(["a"], [], 1).size() == 0, "kindred: solo -> dead pick")
+	_expect(_geti(CI.kindred_desired(["a", "b"], ["a", "b"], 2), "damage") == 24, "kindred: 2 copies double per-match")
+
+	# Last Stand: partner slot existed, all partners down, you're alive -> burst.
+	var ls = CI.last_stand_desired(true, true, true, 1)
+	_expect(_geti(ls, "damage") == 30 and _geti(ls, "attack_speed") == 20 and _geti(ls, "speed") == 15, "last stand: last one up -> full burst")
+	_expect(CI.last_stand_desired(false, true, true, 1).size() == 0, "last stand: no partner slot (solo) -> never triggers")
+	_expect(CI.last_stand_desired(true, false, true, 1).size() == 0, "last stand: a partner still up -> no bonus")
+	_expect(CI.last_stand_desired(true, true, false, 1).size() == 0, "last stand: you are down -> no bonus")
+
+	# merge_desired: sums same-stat contributions, tolerates empty dicts.
+	var merged = CI.merge_desired([{ "damage": 12, "range": 15 }, {}, { "damage": 30, "attack_speed": 20, "speed": 15 }])
+	_expect(_geti(merged, "damage") == 42, "merge: same-stat contributions sum (12+30=42)")
+	_expect(_geti(merged, "range") == 15 and _geti(merged, "attack_speed") == 20 and _geti(merged, "speed") == 15, "merge: distinct stats pass through")
+
+
 # --- helpers ------------------------------------------------------------------
+func _geti(d: Dictionary, key: String) -> int:
+	return int(d.get(key, 0))
+
+
 func _approxf(a: float, b: float, eps := 0.01) -> bool:
 	return abs(a - b) <= eps
 

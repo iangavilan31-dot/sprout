@@ -18,7 +18,9 @@ extends SceneTree
 # RUN (see this folder's README.md for the project.godot autoload block):
 #   godot --path <harness-project> --no-window -s res://.../test_runtime.gd
 # Exit code == number of failed assertions (0 = all green).
-# VERIFIED: 8/8 pass in Godot 3.6.stable (2026-07-05).
+# VERIFIED: 18/18 pass in Godot 3.6.stable (2026-07-05). Covers Conduit / Medic /
+# Team Synergy + Co-op Items Set 2 (Covering Fire / Kindred / Last Stand) and the
+# same-stat buff-stacking reconcile.
 # =============================================================================
 
 const SYS_DIR := "res://mods-unpacked/IanGavilan-Sprout/content/systems/"
@@ -45,6 +47,12 @@ func _run() -> void:
 	_test_conduit_drops_when_partner_out_of_range()
 	_test_mend_heals_injured_partner()
 	_test_synergy_activates_after_debounce()
+	_test_covering_fire_spread()
+	_test_covering_fire_clumped()
+	_test_kindred_shared_items()
+	_test_last_stand_last_one_up()
+	_test_last_stand_solo_never()
+	_test_coop_items_same_stat_stacks()
 	print("\n[test_runtime] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
 
@@ -121,6 +129,114 @@ func _test_synergy_activates_after_debounce() -> void:
 
 	var active = sys.get_active_synergies()
 	_expect(_has_synergy(active, "feed_the_muzzle"), "Feed the Muzzle activates after the debounce window")
+
+
+# --- CoopItemsSystem (Set 2) wiring ------------------------------------------
+# Hashes match the Keys stub: percent_damage=1, attack_speed=2, speed=3, range=8.
+
+# Covering Fire holder, partner alive and FAR (>= 220px): +12 Damage / +15 Range
+# applied to the HOLDER (idx 0), via the pure-logic decision -> hash mapping.
+func _test_covering_fire_spread() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_covering_fire"] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(300, 0)))  # spread out
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 12, 0), "Covering Fire: spread out -> +12 Damage on the holder")
+	_expect(_has_call(_ts.calls, "add", 8, 15, 0), "Covering Fire: spread out -> +15 Range on the holder")
+
+
+# Same holder, partner CLOSE (within the spread threshold): no buff (that is
+# Buddy System's job; Covering Fire only pays when you are apart).
+func _test_covering_fire_clumped() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_covering_fire"] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(100, 0)))  # too close
+	sys._process(0.2)
+
+	_expect(not _touches_index(_ts.calls, 0), "Covering Fire: clumped -> no buff applied")
+
+
+# Kindred holder shares 2 item TYPES with the partner (x, y): +6*2 = +12 Damage.
+func _test_kindred_shared_items() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_kindred", "x", "y"], 1: ["x", "y", "z"] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(500, 0)))
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 12, 0), "Kindred: 2 shared item types -> +12 Damage on the holder")
+
+
+# Last Stand holder is the last one up (partner dead, run count 2): full burst.
+func _test_last_stand_last_one_up() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.player_count = 2
+	_rd.items = { 0: ["sprout_item_last_stand"] }
+	_rd.health = { 0: [10, 10], 1: [0, 10] }  # partner at 0 HP (out for the run)
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	var p1 = _player(1, Vector2(50, 0))
+	p1.dead = true
+	sys.on_player_ready(p1)
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 30, 0), "Last Stand: last one up -> +30 Damage")
+	_expect(_has_call(_ts.calls, "add", 2, 20, 0), "Last Stand: last one up -> +20 Attack Speed")
+	_expect(_has_call(_ts.calls, "add", 3, 15, 0), "Last Stand: last one up -> +15 Speed")
+
+
+# Solo run (player_count 1): Last Stand can never trigger (no partner slot).
+func _test_last_stand_solo_never() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.player_count = 1
+	_rd.items = { 0: ["sprout_item_last_stand"] }
+	_rd.health = { 0: [10, 10] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys._process(0.2)
+
+	_expect(not _touches_index(_ts.calls, 0), "Last Stand: solo run never triggers (no partner slot)")
+
+
+# The refactor's whole point: two items on the SAME stat sum into ONE reconcile,
+# instead of clobbering each other. Buddy (partner in range -> +15 Damage) +
+# Kindred (2 shared types -> +12 Damage) must apply a single +27 Damage add.
+func _test_coop_items_same_stat_stacks() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.items = { 0: ["sprout_item_buddy_system", "sprout_item_kindred", "x", "y"], 1: ["x", "y"] }
+
+	var sys = _new_system("coop_items.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(80, 0)))  # in Buddy range
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 27, 0), "Buddy + Kindred on Damage sum to a single +27 add")
+	_expect(_damage_add_count(_ts.calls, 1, 0) == 1, "same-stat buffs reconcile in ONE op, not two clobbering writes")
+
+
+func _damage_add_count(calls: Array, h: int, idx: int) -> int:
+	var n := 0
+	for c in calls:
+		if c[0] == "add" and int(c[1]) == h and int(c[3]) == idx:
+			n += 1
+	return n
 
 
 # --- harness helpers ----------------------------------------------------------

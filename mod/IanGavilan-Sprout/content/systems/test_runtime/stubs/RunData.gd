@@ -7,15 +7,26 @@ extends Node
 class StubChar:
 	var my_id := ""
 
+class StubItem:
+	var my_id := ""
+
 var characters := {}   # player_index -> my_id String
 var stats := {}        # "index:hash" -> value
 var health := {}       # player_index -> [current, max]
+var items := {}        # player_index -> Array of item-id String
+var player_count := 2  # runs default to a duo in the wiring tests
 
 
 func reset():
 	characters = {}
 	stats = {}
 	health = {}
+	items = {}
+	player_count = 2
+
+
+func get_player_count():
+	return player_count
 
 
 func get_player_character(idx):
@@ -39,4 +50,9 @@ func get_player_max_health(idx):
 
 
 func get_player_items(idx):
-	return []
+	var out := []
+	for id in items.get(idx, []):
+		var it = StubItem.new()
+		it.my_id = id
+		out.append(it)
+	return out

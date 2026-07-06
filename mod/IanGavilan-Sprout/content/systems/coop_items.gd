@@ -1,38 +1,57 @@
 extends Node
 
 # =============================================================================
-# IanGavilan-Sprout  ·  CoopItemsSystem  (drives Co-op Items, Set 1)
+# IanGavilan-Sprout  ·  CoopItemsSystem  (drives Co-op Items, Sets 1 + 2)
 # -----------------------------------------------------------------------------
-# Realizes 02_Design/Content/Coop_Items_Set_1.md. The three items are data
-# markers with no static stat; their buffs are CONDITIONAL, so a small runtime
-# ticks the conditions and applies/removes vanilla temp stats:
-#   - Buddy System     (+15% Damage while within range of a partner)
+# Realizes 02_Design/Content/Coop_Items_Set_1.md and Coop_Items_Set_2.md. The
+# items are data markers with no static stat; their buffs are CONDITIONAL, so this
+# runtime ticks the conditions and applies/removes vanilla temp stats.
+#
+# Set 1 (proximity / partner-HP / revive):
+#   - Buddy System      (+15% Damage while within range of a partner)
 #   - Guardian Instinct (+20% Speed while a partner is below 30% HP)
-#   - Second Wind      (+25% Attack Speed for the wave, after a partner revives you)
+#   - Second Wind       (+25% Attack Speed for the wave, after a partner revives you)
+# Set 2 (spread / matched builds / last-one-up) — pure decisions in
+# logic/coop_items_logic.gd, headless-tested:
+#   - Covering Fire (+Damage +Range while SPREAD OUT from a living partner)
+#   - Kindred       (+Damage per item TYPE you and a partner both own)
+#   - Last Stand    (+Damage/+Attack Speed/+Speed while you are the last one up)
 #
 # Grounded in the real decompile (see 08_Reference/Brotato_Reference.md):
-#   - Live player nodes register themselves via the player.gd extension
-#     (same pattern ShopAdvisor's GEEKED uses: player._ready -> on_player_ready).
-#   - Partner HP:   RunData.get_player_current_health / get_player_max_health.
-#   - Item check:   RunData.get_player_items(player_index).
-#   - Apply buff:   TempStats.add_stat / remove_stat(stat_hash, value, index).
-#   - Stat hashes:  Keys.stat_percent_damage_hash / stat_speed_hash /
-#                   stat_attack_speed_hash.
+#   - Live player nodes register via the player.gd extension -> coordinator fan-out
+#     -> on_player_ready (positions / dead state).
+#   - Partner HP:      RunData.get_player_current_health / get_player_max_health.
+#   - Player count:    RunData.get_player_count()   (solo == 1; a "partner slot").
+#   - Owned items:     RunData.get_player_items(player_index) (each has .my_id).
+#   - Apply buff:      TempStats.add_stat / remove_stat(stat_hash, value, index).
+#   - Stat hashes:     Keys.stat_percent_damage_hash / stat_speed_hash /
+#                      stat_attack_speed_hash / stat_range_hash.
 #
 # All state is per-player and keyed by player_index (never assume player 0).
 # Fail soft: every read is guarded; a bad read yields "no buff", never a crash.
+# Buffs are summed per stat across ALL items, then reconciled once per stat, so
+# two items touching the same stat (e.g. Buddy + Covering Fire both on Damage)
+# stack correctly instead of clobbering each other.
 #
-# STATUS: written and self-reviewed against the decompile, but UNRUN (no Godot on
-# this box, no second player). Verify feel + correctness in a real 2-player run at
-# GATE 0. Ranges/thresholds marked TUNE are playtest knobs.
+# STATUS: pure Set 2 decisions RUN headless (content/systems/test_logic.gd) and
+# the runtime wiring RUN via stub autoloads (test_runtime/); UNRUN against real
+# Brotato autoloads until first boot. Ranges/thresholds marked TUNE are playtest
+# knobs.
 # =============================================================================
 
+const CoopItemsLogic := preload("res://mods-unpacked/IanGavilan-Sprout/content/systems/logic/coop_items_logic.gd")
+
 # Item ids (must match content/registry.gd).
+# Set 1
 const ID_BUDDY_SYSTEM := "sprout_item_buddy_system"
 const ID_GUARDIAN_INSTINCT := "sprout_item_guardian_instinct"
 const ID_SECOND_WIND := "sprout_item_second_wind"
+# Set 2
+const ID_COVERING_FIRE := "sprout_item_covering_fire"
+const ID_KINDRED := "sprout_item_kindred"
+const ID_LAST_STAND := "sprout_item_last_stand"
 
-# Buff magnitudes (per item copy) and conditions, from the spec.
+# Set 1 buff magnitudes/conditions (Set 2 magnitudes live in CoopItemsLogic).
 const BUDDY_DAMAGE_PCT := 15
 const GUARDIAN_SPEED_PCT := 20
 const GUARDIAN_HP_THRESHOLD := 0.30
@@ -49,6 +68,7 @@ var _accum := 0.0
 var _h_percent_damage := 0
 var _h_speed := 0
 var _h_attack_speed := 0
+var _h_range := 0
 var _hashes_ready := false
 
 
@@ -56,7 +76,8 @@ func _ready() -> void:
 	set_process(true)
 
 
-# Called by the player.gd script extension when a player unit becomes ready.
+# Called by the player.gd script extension (via the coordinator fan-out) when a
+# player unit becomes ready.
 func on_player_ready(player) -> void:
 	if player == null:
 		return
@@ -105,24 +126,81 @@ func _process(delta: float) -> void:
 		_evaluate_player(idx)
 
 
+# Sum every item's desired contribution per stat, then reconcile each stat once.
+# Set 1 conditions are read inline (proximity / partner-HP); Set 2 conditions are
+# pure decisions delegated to CoopItemsLogic. All results merge into one
+# logical-stat map, which maps to hashes and applies as deltas (idempotent).
 func _evaluate_player(idx: int) -> void:
 	var player = _players.get(idx, null)
 	if player == null or not is_instance_valid(player):
 		return
 
-	# --- Buddy System: partner within range -> +Damage% ---
-	var buddy_copies = _count_item(idx, ID_BUDDY_SYSTEM)
-	var buddy_desired = 0
-	if buddy_copies > 0 and _has_partner_in_range(player, idx):
-		buddy_desired = BUDDY_DAMAGE_PCT * buddy_copies
-	_reconcile(idx, _h_percent_damage, buddy_desired)
+	var my_ids = _item_ids(idx)
+	var has_living_partner = _has_living_partner(idx)
+	var nearest_dist = _nearest_partner_distance(player, idx)
 
-	# --- Guardian Instinct: any partner below 30% HP -> +Speed% ---
+	var contribs := []
+
+	# --- Set 1: Buddy System (partner within range -> +Damage%) ---
+	var buddy_copies = _count_item(idx, ID_BUDDY_SYSTEM)
+	if buddy_copies > 0 and _has_partner_in_range(player, idx):
+		contribs.append({ "damage": BUDDY_DAMAGE_PCT * buddy_copies })
+
+	# --- Set 1: Guardian Instinct (any partner below 30% HP -> +Speed%) ---
 	var guardian_copies = _count_item(idx, ID_GUARDIAN_INSTINCT)
-	var guardian_desired = 0
 	if guardian_copies > 0 and _any_partner_low(idx):
-		guardian_desired = GUARDIAN_SPEED_PCT * guardian_copies
-	_reconcile(idx, _h_speed, guardian_desired)
+		contribs.append({ "speed": GUARDIAN_SPEED_PCT * guardian_copies })
+
+	# --- Set 2 (pure-logic decisions) ---
+	contribs.append(CoopItemsLogic.covering_fire_desired(
+		has_living_partner, nearest_dist, _count_item(idx, ID_COVERING_FIRE)))
+	contribs.append(CoopItemsLogic.kindred_desired(
+		my_ids, _best_partner_ids(idx, my_ids), _count_item(idx, ID_KINDRED)))
+	contribs.append(CoopItemsLogic.last_stand_desired(
+		_partner_slot_existed(), _all_partners_down(idx), not _is_dead(player),
+		_count_item(idx, ID_LAST_STAND)))
+
+	var logical = CoopItemsLogic.merge_desired(contribs)
+	_apply_desired(idx, _to_hashes(logical))
+
+
+# Reconcile the union of previously-applied and now-desired stat hashes for one
+# player, so a stat that dropped out of the desired set is released to 0.
+func _apply_desired(idx: int, desired_by_hash: Dictionary) -> void:
+	if not _applied.has(idx):
+		_applied[idx] = {}
+	var hashes := {}
+	for h in _applied[idx].keys():
+		hashes[h] = true
+	for h in desired_by_hash.keys():
+		hashes[h] = true
+	for h in hashes.keys():
+		_reconcile(idx, int(h), int(desired_by_hash.get(h, 0)))
+
+
+# Map a logical-stat buff map ({ "damage": 12, "range": 15, ... }) to a hash-keyed
+# map, summing any logical names that resolve to the same hash and dropping any
+# stat whose hash is unavailable (fail soft).
+func _to_hashes(logical: Dictionary) -> Dictionary:
+	var out := {}
+	for key in logical.keys():
+		var h = _hash_for(key)
+		if h != 0:
+			out[h] = int(out.get(h, 0)) + int(logical[key])
+	return out
+
+
+func _hash_for(logical_name: String) -> int:
+	match logical_name:
+		"damage":
+			return _h_percent_damage
+		"range":
+			return _h_range
+		"attack_speed":
+			return _h_attack_speed
+		"speed":
+			return _h_speed
+	return 0
 
 
 # Reconcile applied vs desired for one stat: add or remove only the delta, so the
@@ -144,7 +222,7 @@ func _has_partner_in_range(player, idx: int) -> bool:
 		if other_idx == idx:
 			continue
 		var other = _players[other_idx]
-		if other == null or not is_instance_valid(other) or other.dead:
+		if other == null or not is_instance_valid(other) or _is_dead(other):
 			continue
 		if player.global_position.distance_to(other.global_position) <= BUDDY_RANGE_PX:
 			return true
@@ -175,6 +253,107 @@ func _count_item(player_index: int, item_id: String) -> int:
 	return n
 
 
+# --- Set 2 support reads (all fail-soft, per-player) --------------------------
+
+# Every item id owned by a player (types may repeat; Kindred dedups to types).
+func _item_ids(player_index: int) -> Array:
+	var out := []
+	var items = RunData.get_player_items(player_index)
+	if items == null:
+		return out
+	for it in items:
+		if it != null:
+			out.append(it.my_id)
+	return out
+
+
+# Is any OTHER registered player currently alive? (Covering Fire's guard: no
+# living partner -> the item is a dead pick, so it never buffs solo.)
+func _has_living_partner(idx: int) -> bool:
+	for other_idx in _players.keys():
+		if other_idx == idx:
+			continue
+		var other = _players[other_idx]
+		if other != null and is_instance_valid(other) and not _is_dead(other):
+			return true
+	return false
+
+
+# Distance to the nearest living partner, or INF if there is none.
+func _nearest_partner_distance(player, idx: int) -> float:
+	var best = INF
+	for other_idx in _players.keys():
+		if other_idx == idx:
+			continue
+		var other = _players[other_idx]
+		if other == null or not is_instance_valid(other) or _is_dead(other):
+			continue
+		var d = player.global_position.distance_to(other.global_position)
+		if d < best:
+			best = d
+	return best
+
+
+# The item-id list of the partner who shares the MOST item types with `my_ids`
+# (the 2-player center has exactly one partner; >2p rewards your best-matched ally).
+func _best_partner_ids(idx: int, my_ids: Array) -> Array:
+	var best := []
+	var best_n := -1
+	for other in _partner_indices(idx):
+		var ids = _item_ids(other)
+		var n = CoopItemsLogic.shared_type_count(my_ids, ids)
+		if n > best_n:
+			best_n = n
+			best = ids
+	return best
+
+
+func _partner_indices(idx: int) -> Array:
+	var out := []
+	for i in range(_player_count()):
+		if i != idx:
+			out.append(i)
+	return out
+
+
+# Did the run start with more than one player? Solo runs never trigger the
+# partner-gated items (Last Stand), keeping them worthless without a partner.
+func _partner_slot_existed() -> bool:
+	return _player_count() > 1
+
+
+# Are all OTHER players in the run down/dead (out for the run), with the run still
+# going because this player is up? In vanilla co-op a dead player is out for the
+# run (ADR-016), so this reads real state now with no revive runtime needed.
+func _all_partners_down(idx: int) -> bool:
+	var count = _player_count()
+	if count <= 1:
+		return false
+	for i in range(count):
+		if i == idx:
+			continue
+		if RunData.get_player_current_health(i) > 0:
+			return false
+	return true
+
+
+func _player_count() -> int:
+	if RunData != null and RunData.has_method("get_player_count"):
+		return int(RunData.get_player_count())
+	# Fallback: infer from the highest known live index (keeps solo == 1 sane).
+	var mx = 1
+	for k in _players.keys():
+		if int(k) + 1 > mx:
+			mx = int(k) + 1
+	return mx
+
+
+func _is_dead(player) -> bool:
+	if "dead" in player:
+		return player.dead
+	return false
+
+
 func _ensure_hashes() -> bool:
 	if _hashes_ready:
 		return true
@@ -182,5 +361,6 @@ func _ensure_hashes() -> bool:
 	_h_percent_damage = Keys.stat_percent_damage_hash
 	_h_speed = Keys.stat_speed_hash
 	_h_attack_speed = Keys.stat_attack_speed_hash
+	_h_range = Keys.stat_range_hash
 	_hashes_ready = _h_speed != 0
 	return _hashes_ready
