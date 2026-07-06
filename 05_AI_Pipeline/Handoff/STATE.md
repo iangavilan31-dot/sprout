@@ -59,7 +59,9 @@ All new runtime nodes are **RUN as pure logic + PARSE-verified in Godot**, but s
 **Next actor:** Ian, or an Engineer session on a machine with Godot 3.5 + GodotSteam + two Steam clients. Follow net/README.md, run the harness, record PASS/KILL in [[DECISIONS]].
 
 ## Next actions
-**THE single next action (fastest to real value):** load the mod into Brotato once and confirm it boots clean (fail-soft) and the three Co-op Items appear in the shop with correct tooltips. Deploy per `../brotato-shop-advisor` `deploy.ps1` pattern + [[gotcha_brotato_mod_deploy_target|the Workshop-folder gotcha]]; watch `%APPDATA%/Brotato/sprout_debug.log` and `modloader.log`. This is the first thing that needs the game and unblocks everything else.
+**NEXT BIG BUILD TRACK (autonomous):** [[Coop_Expansion_Brief]] (`04_Production/Coop_Expansion_Brief.md`) is the active work order for the next long session: 30 new co-op features + an in-game voice chat system + a latency pass (optimize for 2p first) + a robustness/bug-hunt pass + a UX polish pass, all with real art. Godot 3.5.3 is installed and scenes are authorable as text (ADR-020), so weapon/enemy/boss scenes are in scope. Paste the brief's master prompt into a fresh session after /clear.
+
+**THE single next action that needs the real game (fastest to real value):** load the mod into Brotato once and confirm it boots clean (fail-soft) and the six Co-op Items (Sets 1 to 2) appear in the shop with correct tooltips. Deploy per `../brotato-shop-advisor` `deploy.ps1` pattern + [[gotcha_brotato_mod_deploy_target|the Workshop-folder gotcha]]; watch `%APPDATA%/Brotato/sprout_debug.log` and `modloader.log`. This is the first thing that needs the game and unblocks everything else.
 
 Then, in order:
 1. **Verify Co-op Items Set 1** in a real 2-player run: feel + the TUNE knobs (`BUDDY_RANGE_PX`, wave-scoped Second Wind), per [[Coop_Items_Set_1]] acceptance. Fix from real behavior.
@@ -73,7 +75,7 @@ Then, in order:
 
 ## Blockers / open questions
 - **Netcode feasibility is the top risk for ONLINE** and the master gate (community "Brotatogether" is a cautionary tale), now de-risked by building on vanilla `CoopService` (ADR-015). Local shared-screen content is not blocked by it.
-- **No Godot on this box:** all mod code is written + self-reviewed but UNRUN. First in-game boot is the top verification need.
+- **Godot 3.5.3 installed** (`C:\Users\gamer\godot\Godot_v3.5.3-stable_win64.exe`, the exact engine Brotato uses) + a 3.6 binary in scratch: headless tests run on this box, and `.tscn`/`.tres` scenes are authorable as text (ADR-020), so the editor is no longer a wall. Mod code is still UNRUN against the real Brotato autoloads; the first in-game boot (Ian, on real Steam) is the top verification need.
 - Movement/stat constants are captured (from the decompile). Only visual palette/sprite/frame-count sampling still needs eyes on the PNGs.
 
 ## Metrics

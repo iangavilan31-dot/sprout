@@ -51,7 +51,11 @@ The ordered queue of work. Top item is next. Nothing enters here until it passes
 ## Gated work
 See the "Genuinely gated" list under "Next up" above. Note: **"Measure vanilla" is DONE** (read from the decompile into [[Brotato_Reference]]: base speed 450, the 14 stat keys, resource schemas, tier/player colors; only visual palette/sprite sampling remains). The old blanket "nothing implements until GATE 0" is superseded (ADR-015): content that reads vanilla co-op state (like the co-op items) is buildable without the netcode RUN.
 
+## Next big track: the Co-op Expansion Brief
+> [!important] The active work order for the next long session is [[Coop_Expansion_Brief]] (`04_Production/Coop_Expansion_Brief.md`): 30 new co-op features (weapons/items/characters/enemies/bosses) + an in-game voice chat system + a latency pass (optimize for 2p first) + a robustness/bug-hunt pass + a UX polish pass, all with real art + animation. **Godot 3.5.3 is now installed** (`C:\Users\gamer\godot\Godot_v3.5.3-stable_win64.exe`), and `.tscn`/`.tres` scenes are authorable as TEXT, so weapon/enemy/boss scenes are no longer a hard wall (author as text + GDScript, Ian verifies/polishes/runs). See ADR-020.
+
 ## Icebox (ideas, not yet tested against pillars; several v2 hooks noted in specs)
+> Most of the below are now absorbed into and superseded by the 30 features in [[Coop_Expansion_Brief]].
 - More combo weapons following the Relay pattern (a melee pair, a shield/support weapon)
 - More co-op items (matching-set bonuses, trade-reward items)
 - A third co-op enemy (linked healing pair for focus-fire coordination)
