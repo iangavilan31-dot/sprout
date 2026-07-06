@@ -34,6 +34,7 @@ func _init() -> void:
 	var C = _load_logic("clinger_logic.gd")
 	var CI = _load_logic("coop_items_logic.gd")
 	var CI3 = _load_logic("coop_items_set3_logic.gd")
+	var CC = _load_logic("coop_characters_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -58,6 +59,8 @@ func _init() -> void:
 		_test_coop_items(CI)
 	if CI3 != null:
 		_test_coop_items_set3(CI3)
+	if CC != null:
+		_test_coop_characters(CC)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -332,6 +335,62 @@ func _test_coop_items_set3(CI3) -> void:
 	_expect(CI3.shared_reserves_spill(10, 12, 0, 1) == 0, "shared reserves: no overheal -> 0 shield")
 	_expect(CI3.shared_reserves_spill(30, 0, 0, 1) == 15, "shared reserves: big overheal capped to 15")
 	_expect(CI3.shared_reserves_spill(30, 0, 12, 1) == 3, "shared reserves: existing shield eats the cap room")
+
+
+# --- CoopCharactersLogic (the 6 co-op characters) -----------------------------
+func _test_coop_characters(CC) -> void:
+	# Shared geometry: point_segment distance + projection parameter.
+	var ps = CC.point_segment(Vector2(50, 10), Vector2(0, 0), Vector2(100, 0))
+	_expect(_approxf(ps["dist"], 10.0) and _approxf(ps["t"], 0.5), "point_segment: perpendicular 10, midpoint t=.5")
+	var ps_off = CC.point_segment(Vector2(-20, 0), Vector2(0, 0), Vector2(100, 0))
+	_expect(ps_off["t"] < 0.0, "point_segment: point before A has t<0 (not between)")
+	var ps_deg = CC.point_segment(Vector2(3, 4), Vector2(0, 0), Vector2(0, 0))
+	_expect(_approxf(ps_deg["dist"], 5.0), "point_segment: degenerate segment -> distance to the point")
+
+	# in_segment_band: only points near AND between the endpoints, index-sorted.
+	var pts = { 2: Vector2(50, 10), 0: Vector2(50, 200), 1: Vector2(80, -5), 3: Vector2(-10, 0) }
+	var band = CC.in_segment_band(Vector2(0, 0), Vector2(100, 0), pts, 26.0)
+	_expect(band == [1, 2], "in_segment_band: keeps near+between (idx 1,2), drops far(0)/before-A(3), sorted")
+
+	# 1. Beacon: cooldown gate + ally-only totem targets (never the planter).
+	_expect(CC.beacon_should_place(9.0, true) and not CC.beacon_should_place(3.0, true), "beacon: plants only off cooldown")
+	_expect(not CC.beacon_should_place(9.0, false), "beacon: no ally -> never plants")
+	var bt = CC.beacon_totem_targets(Vector2(0, 0), { 0: Vector2(10, 0), 1: Vector2(50, 0), 2: Vector2(9999, 0) }, 0)
+	_expect(bt == [1], "beacon: buffs the in-range ally, never the beacon (0) or the far ally (2)")
+	_expect(_geti(CC.beacon_totem_buff(), "damage") == 20, "beacon: totem grants +20 Damage")
+
+	# 2. Chainbound: enemies on the chain segment; empty without a partner.
+	var ch = CC.chainbound_hits(true, Vector2(0, 0), Vector2(100, 0), { 0: Vector2(50, 5), 1: Vector2(50, 300) })
+	_expect(ch == [0], "chainbound: only the enemy on the chain line is hit")
+	_expect(CC.chainbound_hits(false, Vector2(0, 0), Vector2(100, 0), { 0: Vector2(50, 5) }).size() == 0, "chainbound: no partner -> no chain")
+
+	# 3. Quartermaster: gifts a floored share to the partner; nothing solo.
+	_expect(CC.quartermaster_gift(true, 10) == 4, "quartermaster: 40%% of 10 -> 4 gifted")
+	_expect(CC.quartermaster_gift(true, 1) == 0, "quartermaster: 40%% of 1 floors to 0")
+	_expect(CC.quartermaster_gift(false, 100) == 0, "quartermaster: no partner -> gifts nothing")
+
+	# 4. Vanguard: +Damage per enemy in the corridor, capped; nothing solo.
+	var vg = CC.vanguard_desired(true, Vector2(0, 0), Vector2(200, 0), { 0: Vector2(50, 10), 1: Vector2(120, -20), 2: Vector2(100, 300) })
+	_expect(_geti(vg, "damage") == 12, "vanguard: 2 enemies between -> +12 Damage (3rd is off-corridor)")
+	var vg_cap = CC.vanguard_desired(true, Vector2(0, 0), Vector2(400, 0), { 0: Vector2(50, 0), 1: Vector2(100, 0), 2: Vector2(150, 0), 3: Vector2(200, 0), 4: Vector2(250, 0), 5: Vector2(300, 0) })
+	_expect(_geti(vg_cap, "damage") == 30, "vanguard: capped at 5 enemies -> +30 Damage")
+	_expect(CC.vanguard_desired(false, Vector2(0, 0), Vector2(200, 0), { 0: Vector2(50, 0) }).size() == 0, "vanguard: no partner -> nothing")
+
+	# 5. Echo: dominant class by count, first-seen tie-break; empty when nothing.
+	_expect(CC.echo_dominant_class(["melee", "ranged", "ranged"]) == "ranged", "echo: picks the most-common class")
+	_expect(CC.echo_dominant_class(["melee", "ranged"]) == "melee", "echo: ties break to first-seen (melee)")
+	_expect(CC.echo_dominant_class([]) == "", "echo: no partner weapons -> nothing to mirror")
+	var ed = CC.echo_desired("ranged")
+	_expect(ed["mirror_class"] == "ranged" and _geti(ed, "pct") == 25, "echo: mirrors +25%% of the class")
+	_expect(CC.echo_desired("").size() == 0, "echo: empty class -> no buff")
+
+	# 6. Sentinel: lowest LIVING ally, never self; ties to lowest index; decay.
+	_expect(CC.sentinel_lowest_ally({ 0: 0.9, 1: 0.4, 2: 0.7 }, 0) == 1, "sentinel: shields the lowest ally (1)")
+	_expect(CC.sentinel_lowest_ally({ 0: 0.1, 1: 0.4, 2: 0.7 }, 0) == 1, "sentinel: never shields itself (skips 0 even if lowest)")
+	_expect(CC.sentinel_lowest_ally({ 0: 0.9, 1: 0.0, 2: 0.5 }, 0) == 2, "sentinel: skips a dead (0 HP) ally")
+	_expect(CC.sentinel_lowest_ally({ 0: 0.5 }, 0) == -1, "sentinel: no ally -> -1 (nothing to shield)")
+	_expect(_approxf(CC.sentinel_decay(10.0, 1.0), 8.0), "sentinel: shield decays 2/sec")
+	_expect(_approxf(CC.sentinel_decay(1.0, 1.0), 0.0), "sentinel: shield decay floors at 0")
 
 
 # --- helpers ------------------------------------------------------------------

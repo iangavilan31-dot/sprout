@@ -58,6 +58,29 @@ const ID_TAG_TEAM := "sprout_item_tag_team"
 const ID_SHARED_RESERVES := "sprout_item_shared_reserves"
 const ID_RALLY_BANNER := "sprout_item_rally_banner"
 
+# --- co-op characters (Coop_Expansion_Brief) ---------------------------------
+# GATED FLIP: authored with GEEKED's proven registration schema (which shipped
+# selectable characters in this exact game), but NOT registered until the first
+# in-game boot confirms the schema + starter weapons load and real art lands (the
+# project's "no half-characters" rule, STATE). Vanguard + Beacon have live
+# signature runtimes (content/systems/coop_characters.gd); the other four carry
+# stat biases now and get their signature hook at boot. Flip this to true then.
+const REGISTER_CHARACTERS := false
+
+const CHAR_SCRIPT := "res://items/characters/character_data.gd"
+const CHAR_ID_BEACON := "sprout_char_beacon"
+const CHAR_ID_CHAINBOUND := "sprout_char_chainbound"
+const CHAR_ID_QUARTERMASTER := "sprout_char_quartermaster"
+const CHAR_ID_VANGUARD := "sprout_char_vanguard"
+const CHAR_ID_ECHO := "sprout_char_echo"
+const CHAR_ID_SENTINEL := "sprout_char_sentinel"
+
+# Safe vanilla starter weapons (verified paths in the decompile).
+const WEAPON_FIST := "res://weapons/melee/fist/1/fist_data.tres"
+const WEAPON_PISTOL := "res://weapons/ranged/pistol/1/pistol_data.tres"
+# Vanilla character icons as placeholders until Sprout art lands (never null).
+const FB_ICON := "res://items/characters/well_rounded/well_rounded_icon.png"
+
 const DISPLAY_EFFECT_PATH := "res://mods-unpacked/IanGavilan-Sprout/content/effects/coop_display_effect.gd"
 # Placeholder icon so items render without a crash before real art lands (art is
 # asset-gated). VISUAL TODO: replace with Sprout icons (see Art_Prompt_Sheets).
@@ -76,9 +99,11 @@ func register_all(dbg_funcref = null) -> int:
 
 	var count := 0
 	count += _register_items(_build_items())
-	# Weapons, characters, and enemies are added here as their data + scenes land.
-	# Characters can register as data (stat biases) now; their signature co-op
-	# effect behaviors and the weapon/enemy scenes are editor/2p-gated (see STATE).
+	# Characters are authored (GEEKED schema) but gated behind REGISTER_CHARACTERS
+	# until the first in-game boot + art (see the const's note). Weapons/enemies/
+	# bosses land as their scenes + art do.
+	if REGISTER_CHARACTERS:
+		count += _register_characters()
 	return count
 
 
@@ -203,11 +228,123 @@ func _register_weapon(weapon) -> bool:
 func _register_character(character) -> bool:
 	if character == null:
 		return false
+	# Re-init safety: skip if a character with this id is already present.
+	for existing in ItemService.characters:
+		if existing != null and existing.my_id == character.my_id:
+			return false
 	ItemService.characters.push_back(character)
 	if character.unlocked_by_default and not ProgressData.characters_unlocked.has(character.my_id_hash):
 		ProgressData.characters_unlocked.push_back(character.my_id_hash)
 	_log("registered character: %s" % character.my_id)
 	return true
+
+
+# --- co-op character building (GEEKED-proven CharacterData schema) -------------
+# Each is a real CharacterData with stat-bias effects + a vanilla starter weapon +
+# a placeholder icon. The co-op SIGNATURE is a runtime system keyed on the id
+# (content/systems/coop_characters.gd for Vanguard/Beacon; the rest are gated).
+func _register_characters() -> int:
+	var n := 0
+	for c in _build_characters():
+		if _register_character(c):
+			n += 1
+	return n
+
+
+func _build_characters() -> Array:
+	var out := []
+	# 1. Beacon — support totem-planter: team-facing, weak solo trigger.
+	out.append(_make_character(CHAR_ID_BEACON, "Beacon", WEAPON_PISTOL,
+		[["stat_max_hp", 20], ["stat_range", 40], ["stat_engineering", 20], ["stat_percent_damage", -10]],
+		["stat_engineering", "stat_range"]))
+	# 2. Chainbound — tethered bruiser (chain shreds crossers).
+	out.append(_make_character(CHAR_ID_CHAINBOUND, "Chainbound", WEAPON_FIST,
+		[["stat_melee_damage", 25], ["stat_max_hp", 40], ["stat_armor", 6], ["stat_speed", -6]],
+		["stat_melee_damage", "stat_max_hp"]))
+	# 3. Quartermaster — economy: bankrolls the partner, weak trigger.
+	out.append(_make_character(CHAR_ID_QUARTERMASTER, "Quartermaster", WEAPON_PISTOL,
+		[["stat_harvesting", 50], ["stat_luck", 60], ["stat_max_hp", 15], ["stat_percent_damage", -25]],
+		["stat_harvesting", "stat_luck"]))
+	# 4. Vanguard — front-liner: damage scales with the corridor to the partner.
+	out.append(_make_character(CHAR_ID_VANGUARD, "Vanguard", WEAPON_FIST,
+		[["stat_max_hp", 50], ["stat_armor", 10], ["stat_melee_damage", 15], ["stat_speed", -4]],
+		["stat_max_hp", "stat_melee_damage"]))
+	# 5. Echo — mimic: mirrors the partner's strongest weapon class each wave.
+	out.append(_make_character(CHAR_ID_ECHO, "Echo", WEAPON_PISTOL,
+		[["stat_percent_damage", 10], ["stat_attack_speed", 15], ["stat_luck", 20], ["stat_max_hp", 10]],
+		["stat_attack_speed", "stat_luck"]))
+	# 6. Sentinel — guardian: shields the lowest ally, weak on itself.
+	out.append(_make_character(CHAR_ID_SENTINEL, "Sentinel", WEAPON_PISTOL,
+		[["stat_max_hp", 60], ["stat_armor", 12], ["stat_hp_regeneration", 3], ["stat_percent_damage", -15]],
+		["stat_max_hp", "stat_armor"]))
+	return out
+
+
+func _make_character(my_id: String, display_name: String, starter_weapon_path: String, stat_pairs: Array, wanted_tags: Array):
+	var char_script = load(CHAR_SCRIPT)
+	if char_script == null:
+		_log("CHAR_SCRIPT failed to load; cannot build %s" % my_id)
+		return null
+	var c = char_script.new()
+	c.my_id = my_id
+	c.name = display_name
+	c.tier = 0
+	c.value = 1
+	c.unlocked_by_default = true
+	if "can_be_looted" in c:
+		c.can_be_looted = true
+	if "is_lockable" in c:
+		c.is_lockable = true
+	c.icon = _res_or_null(FB_ICON)  # VISUAL TODO: replace with Sprout portraits (Art_Prompt_Sheets)
+	c.effects = _make_char_effects(stat_pairs)
+	c.tags = []
+	if "item_appearances" in c:
+		c.item_appearances = []          # default potato body -> never invisible
+	if "wanted_tags" in c:
+		c.wanted_tags = wanted_tags
+	if "banned_item_groups" in c:
+		c.banned_item_groups = []
+	if "banned_items" in c:
+		c.banned_items = []
+	if "banned_upgrades" in c:
+		c.banned_upgrades = []
+	var starter = _res_or_null(starter_weapon_path)
+	c.starting_weapons = [starter] if starter != null else []
+	c.starting_items = []
+	if c.has_method("_generate_hashes"):
+		c._generate_hashes()
+	if not ("my_id_hash" in c) or c.my_id_hash == null:
+		c.my_id_hash = Keys.generate_hash(my_id)
+	return c
+
+
+# Build stat-bias effects for a character (same shape as make_stat_effect, but
+# sets the extra fields CharacterData effects expect and regenerates hashes now).
+func _make_char_effects(stat_pairs: Array) -> Array:
+	var out := []
+	for pair in stat_pairs:
+		var e := Effect.new()
+		e.key = str(pair[0])
+		e.value = int(pair[1])
+		e.storage_method = 0   # SUM
+		e.effect_sign = 3      # FROM_VALUE
+		if "text_key" in e:
+			e.text_key = ""
+		if "custom_key" in e:
+			e.custom_key = ""
+		if "custom_args" in e:
+			e.custom_args = []
+		if e.has_method("_generate_hashes"):
+			e._generate_hashes()
+		out.append(e)
+	return out
+
+
+func _res_or_null(path: String):
+	var r = load(path)
+	if r == null:
+		_log("resource missing (using null/fallback): %s" % path)
+	return r
 
 
 # --- effect factory -----------------------------------------------------------

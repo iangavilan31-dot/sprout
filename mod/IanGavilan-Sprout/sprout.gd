@@ -25,6 +25,7 @@ const SYSTEMS := [
 	["ConduitLink", "conduit_link.gd"],   # Conduit archetype stat-transfer Link
 	["MedicMend", "medic_mend.gd"],       # Medic archetype heal-over-time Mend
 	["TeamSynergy", "team_synergy.gd"],   # Shared Progression: build layer + synergy recognition
+	["CoopChars", "coop_characters.gd"],  # co-op character signatures (Vanguard/Beacon live; rest dormant)
 ]
 
 var content_registered := false

@@ -57,6 +57,8 @@ func _run() -> void:
 	_test_rally_banner_cross_grant()
 	_test_tag_team_cross_burst()
 	_test_split_focus_targets()
+	_test_vanguard_enemies_between()
+	_test_beacon_totem_buffs_ally()
 	print("\n[test_runtime] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
 
@@ -307,6 +309,45 @@ func _test_split_focus_targets() -> void:
 	_expect(_has_call(_ts.calls, "add", 1, 18, 0), "Split Focus: different nearest targets -> +18 Damage on the holder")
 	sys.queue_free()
 	_remove_spawner()
+
+
+# --- CoopCharactersSystem wiring ---------------------------------------------
+
+# Vanguard (idx 0), partner (idx 1) at 200px; one enemy in the corridor between
+# them -> +6 Damage on the Vanguard (reads EntitySpawner.enemies).
+func _test_vanguard_enemies_between() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.characters = { 0: "sprout_char_vanguard" }
+	_install_spawner([Vector2(100, 5)])  # one enemy on the corridor midline
+
+	var sys = _new_system("coop_characters.gd")
+	get_root().add_child(sys)          # Vanguard reads the tree (EntitySpawner)
+	sys.set_process(false)
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(200, 0)))
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 6, 0), "Vanguard: 1 enemy between the partners -> +6 Damage on the Vanguard")
+	sys.queue_free()
+	_remove_spawner()
+
+
+# Beacon (idx 0) plants a totem at its position; the in-range ally (idx 1) gets
+# +20 Damage / +15 Attack Speed, and the Beacon itself gets nothing.
+func _test_beacon_totem_buffs_ally() -> void:
+	_ts.reset()
+	_rd.reset()
+	_rd.characters = { 0: "sprout_char_beacon" }
+
+	var sys = _new_system("coop_characters.gd")
+	sys.on_player_ready(_player(0, Vector2(0, 0)))
+	sys.on_player_ready(_player(1, Vector2(50, 0)))  # within the totem radius (180)
+	sys._process(0.2)
+
+	_expect(_has_call(_ts.calls, "add", 1, 20, 1), "Beacon: in-range ally gets +20 Damage")
+	_expect(_has_call(_ts.calls, "add", 2, 15, 1), "Beacon: in-range ally gets +15 Attack Speed")
+	_expect(not _touches_index(_ts.calls, 0), "Beacon: the totem never buffs the Beacon itself")
 
 
 # Build a stub current_scene with an EntitySpawner child holding enemy Node2Ds at
