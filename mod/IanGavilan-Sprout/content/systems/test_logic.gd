@@ -36,6 +36,8 @@ func _init() -> void:
 	var CI3 = _load_logic("coop_items_set3_logic.gd")
 	var CC = _load_logic("coop_characters_logic.gd")
 	var SE = _load_logic("shared_economy_logic.gd")
+	var EN = _load_logic("coop_encounters_logic.gd")
+	var WP = _load_logic("coop_weapons_logic.gd")
 
 	if L == null:
 		push_error("[test_logic] could not load link_logic.gd; run from a project with the mod's logic/ dir")
@@ -64,6 +66,10 @@ func _init() -> void:
 		_test_coop_characters(CC)
 	if SE != null:
 		_test_shared_economy(SE)
+	if EN != null:
+		_test_encounters(EN)
+	if WP != null:
+		_test_weapons(WP)
 
 	print("\n[test_logic] %d passed, %d failed" % [_pass, _fail])
 	quit(_fail)
@@ -415,6 +421,93 @@ func _test_shared_economy(SE) -> void:
 	_expect(spend["results"][0]["granted"] and spend["results"][0]["spent"] == 5, "first spender takes the last 5")
 	_expect(not spend["results"][1]["granted"] and spend["results"][1]["spent"] == 0, "second spender gets nothing (no partial debit)")
 	_expect(spend["remaining"] == 0, "balance never goes negative")
+
+
+# --- CoopEncountersLogic (5 co-op enemies + 4 co-op bosses) --------------------
+func _test_encounters(EN) -> void:
+	# 22. Splitter Twins: stay dead only if both die within the window.
+	_expect(EN.twins_stay_dead(10.0, 11.0, 1.5), "twins: deaths 1s apart -> both stay dead")
+	_expect(not EN.twins_stay_dead(10.0, 13.0, 1.5), "twins: deaths 3s apart -> survivor revives")
+	_expect(not EN.twins_stay_dead(10.0, -1.0, 1.5), "twins: one still alive -> not permanently dead")
+	_expect(EN.twin_should_revive(13.0, true, 10.0, 1.5) and not EN.twin_should_revive(11.0, true, 10.0, 1.5), "twins: revive only outside the sync window")
+	_expect(not EN.twin_should_revive(13.0, false, 10.0, 1.5), "twins: a dead twin cannot revive")
+
+	# 23. Warden: shields nearby enemies; killing it exposes the pack.
+	var sh = EN.warden_shielded(true, Vector2.ZERO, { 0: Vector2(50, 0), 1: Vector2(500, 0), 2: Vector2(10, 10) }, 160.0)
+	_expect(sh == [0, 2], "warden: shields the two enemies in aura, not the far one")
+	_expect(EN.warden_shielded(false, Vector2.ZERO, { 0: Vector2(10, 0) }, 160.0).size() == 0, "warden: dead warden -> pack exposed")
+
+	# 24. Grappler: drags the victim directly away from the partner.
+	var pull = EN.grapple_pull(Vector2(10, 0), Vector2(0, 0), 5.0)
+	_expect(_approxf(pull.x, 5.0) and _approxf(pull.y, 0.0), "grappler: pulls victim away from partner (+x)")
+	_expect(EN.grapple_pull(Vector2(3, 4), Vector2(3, 4), 5.0) == Vector2.ZERO, "grappler: coincident -> no pull")
+
+	# 25. Siphon: partner on the beam line blocks the drain.
+	_expect(EN.siphon_beam_blocked(Vector2(0, 0), Vector2(100, 0), Vector2(50, 5), 20.0), "siphon: partner on the line cuts the beam")
+	_expect(not EN.siphon_beam_blocked(Vector2(0, 0), Vector2(100, 0), Vector2(50, 300), 20.0), "siphon: partner off the line does not block")
+	_expect(EN.siphon_drains(false) and not EN.siphon_drains(true), "siphon: drains only while the beam is unblocked")
+
+	# 26. Mirror: only the vulnerable player's angle damages it.
+	_expect(EN.mirror_takes_damage(1, 1) and not EN.mirror_takes_damage(0, 1), "mirror: only the vulnerable player's shots land")
+
+	# 27. Gemini: one shared HP pool across two bodies.
+	_expect(EN.gemini_apply(100, 30) == 70 and EN.gemini_apply(20, 50) == 0, "gemini: shared pool drains, floors at 0")
+	_expect(EN.gemini_defeated(0) and not EN.gemini_defeated(5), "gemini: defeated at 0 shared HP")
+
+	# 28. The Maw: rescue vs timeout race.
+	_expect(EN.maw_state(60, 50, 3.0, 8.0) == "rescued", "maw: enough damage in time -> rescued")
+	_expect(EN.maw_state(10, 50, 9.0, 8.0) == "lost", "maw: timer expired first -> lost")
+	_expect(EN.maw_state(10, 50, 3.0, 8.0) == "pending", "maw: still inside -> pending")
+
+	# 29. Metronome: vulnerable on the beat, cracked when both strike together.
+	_expect(EN.metronome_on_beat(0.1, 2.0, 0.4) and not EN.metronome_on_beat(1.0, 2.0, 0.4), "metronome: on-beat window near the beat")
+	_expect(EN.metronome_cracked(0.1, 0.3, true, 0.4), "metronome: both strike close + on beat -> crack")
+	_expect(not EN.metronome_cracked(0.1, 0.3, false, 0.4), "metronome: off-beat strikes do not crack")
+	_expect(not EN.metronome_cracked(0.1, 1.0, true, 0.4), "metronome: strikes too far apart do not crack")
+
+	# 30. The Tribunal: three phases by HP fraction.
+	_expect(EN.tribunal_phase(0.9)["verb"] == "flank", "tribunal: phase 0 is flank")
+	_expect(EN.tribunal_phase(0.5)["verb"] == "simultaneous_crack", "tribunal: phase 1 is simultaneous crack")
+	_expect(EN.tribunal_phase(0.1)["verb"] == "protect_the_carrier", "tribunal: phase 2 is protect the carrier")
+
+
+# --- CoopWeaponsLogic (7 combo weapons) ---------------------------------------
+func _test_weapons(WP) -> void:
+	# 7. Chain Coil: bonus arcs only to shared targets (dedup'd intersection).
+	_expect(WP.chain_coil_targets([1, 2, 3], [2, 3, 4]) == [2, 3], "chain coil: arcs to enemies both players hit")
+	_expect(WP.chain_coil_targets([1, 1, 2], [2, 2]) == [2], "chain coil: shared targets dedup")
+	_expect(WP.chain_coil_targets([1], []) == [], "chain coil: solo -> no shared targets")
+
+	# 8. Hook Whip: yanks the enemy in front of the partner's aim.
+	var dest = WP.hook_yank_dest(Vector2(0, 0), Vector2(1, 0), 40.0)
+	_expect(_approxf(dest.x, 40.0) and _approxf(dest.y, 0.0), "hook whip: pulls enemy 40px along partner aim")
+	_expect(WP.hook_yank_dest(Vector2(5, 5), Vector2.ZERO, 40.0) == Vector2(5, 5), "hook whip: no aim -> partner position")
+
+	# 9. Shield Lantern: shields the partner only while raised + with a partner.
+	_expect(WP.lantern_shield_amount(true, true) == 12, "lantern: raised + partner -> shield 12")
+	_expect(WP.lantern_shield_amount(false, true) == 0 and WP.lantern_shield_amount(true, false) == 0, "lantern: lowered or solo -> no shield")
+
+	# 10. Relay Mortar: partner shot detonates a nearby shell; blast grows with air time.
+	_expect(WP.mortar_detonates(Vector2(0, 0), Vector2(10, 0), 20.0) and not WP.mortar_detonates(Vector2(0, 0), Vector2(50, 0), 20.0), "mortar: detonates only when the shot is close")
+	_expect(_approxf(WP.mortar_blast_radius(2.0, 30.0, 10.0, 80.0), 50.0), "mortar: blast grows with air time")
+	_expect(_approxf(WP.mortar_blast_radius(99.0, 30.0, 10.0, 80.0), 80.0), "mortar: blast radius capped")
+
+	# 11. Harmony Blades: attack speed ramps as the partner closes; dead stick solo.
+	_expect(_geti(WP.harmony_desired(true, 40.0), "attack_speed") == 40, "harmony: point-blank partner -> full +40 AS")
+	_expect(WP.harmony_desired(true, 400.0).size() == 0, "harmony: far partner -> no bonus")
+	_expect(_geti(WP.harmony_desired(true, 160.0), "attack_speed") == 20, "harmony: mid distance -> half bonus")
+	_expect(WP.harmony_desired(false, 40.0).size() == 0, "harmony: solo -> dead stick")
+
+	# 12. Supply Drone: tosses a heal on cadence, only with a partner.
+	_expect(WP.drone_should_toss(true, 5.0, 4.0) and not WP.drone_should_toss(true, 1.0, 4.0), "drone: tosses only when the cadence elapses")
+	_expect(not WP.drone_should_toss(false, 99.0, 4.0), "drone: solo -> never tosses")
+	_expect(WP.drone_heal_amount() == 6, "drone: heal burst is 6")
+
+	# 13. Pact Cannon: HP cost always, partner heal only in co-op.
+	var pact = WP.pact_fire(100, true)
+	_expect(pact["damage"] == 100 and pact["hp_cost"] == 20 and pact["partner_heal"] == 30, "pact cannon: 20 HP cost -> partner heals 30")
+	var pact_solo = WP.pact_fire(100, false)
+	_expect(pact_solo["hp_cost"] == 20 and pact_solo["partner_heal"] == 0, "pact cannon: solo still bleeds, heals nobody")
 
 
 # --- helpers ------------------------------------------------------------------
