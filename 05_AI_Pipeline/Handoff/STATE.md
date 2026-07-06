@@ -7,9 +7,9 @@ status: living
 
 > [!important] This is the dashboard. Read it first, update it last. If STATE and your memory disagree, STATE wins.
 
-**Last updated:** 2026-07-05 (session 09, Co-op Items Set 2)
-**Current phase:** Phase 0 + design-ahead complete. **Implementation is well underway.** Session 08 built the verified pure-logic layer for nearly every Phase 1 to 4 system (ADR-017: the real gate is combat-flow interception, not the netcode RUN). **Session 09 shipped Co-op Items Set 2** (Covering Fire / Kindred / Last Stand) end-to-end, generalized `CoopItemsSystem` to sum all items per stat before reconciling (so same-stat buffs stack), and — while building the runtime wiring test — caught + fixed a real boot-crash parse bug (ADR-019). **The buildable-now additive/pure-logic runway is now genuinely spent;** what remains needs the game/editor/art/2p.
-**Overall health:** 🟢 The pure-logic + additive-runtime layer is RUN and green (**`content/systems/test_logic.gd` = 79/79** and **`content/systems/test_runtime/` = 18/18** in Godot 3.6; the netcode `net/test_net.gd` = 22/22 stands). All Brotato-facing scripts parse-verified in Godot (`coop_items.gd` now actually run through the wiring harness). 🟡 The online netcode RUN (two machines + GodotSteam) is still the master gate for ONLINE play, de-risked (build on vanilla `CoopService`). 🟠 All mod runtime code is still UNRUN against the real Brotato autoloads and DORMANT until first boot / character registration; **first in-game boot is the next verification** and unblocks everything.
+**Last updated:** 2026-07-05 (session 10, Co-op Expansion Brief — the big autonomous run)
+**Current phase:** Phase 0 + design-ahead complete. **Implementation is deep.** **Session 10 executed the [[Coop_Expansion_Brief]] end-to-end at the buildable-now layer:** all 30 new features have their transport-agnostic co-op verb cores built + headless-tested, plus the (B) voice, (C) latency, (D) robustness, and (E) UX passes. What remains for the 16 scene-based features (weapons/enemies/bosses) is the `.tscn`/AI/projectile shells + real art + 2p; for characters, the one-line registration flip + art; for online, GATE 0.
+**Overall health:** 🟢 The pure-logic + additive-runtime layer is RUN and green — **`test_logic.gd` = 198/198**, **`net/test_net.gd` = 50/50**, **`test_runtime/` = 28/28** in Godot 3.5.3 (276 assertions). New wired runtimes (Set 3 tick items + Vanguard/Beacon character signatures) proven through the stub-autoload harness. 🟡 The online netcode RUN (two machines + GodotSteam) is still the master gate for ONLINE play + the voice mic wiring, de-risked (build on vanilla `CoopService`). 🟠 Brotato-facing content code is still UNRUN against the real autoloads and DORMANT until first boot; `content/registry.gd` character path is authored but gated (`REGISTER_CHARACTERS := false`) and not parse-verified headless (needs the editor/boot). **First in-game boot is the next verification** and unblocks everything.
 
 ## Two parallel tracks
 - **Implementation track (now active):** the content pipeline is proven end-to-end (Co-op Items Set 1) and, as of session 08, the **verified pure-logic layer for the whole vertical slice is built** (`content/systems/logic/*.gd`: link, guard, mend, synergy, revive, bulwark, clinger, all headless-tested) plus three additive runtime nodes (Conduit Link, Medic Mend, Team Synergy) mounted via the coordinator fan-out. Per ADR-017 the remaining work is genuinely gated: combat-flow interception (Guard/Taunt/shield/death-hook), scenes (weapon/enemy/boss), UX surfaces, character registration, art, and the GATE 0 RUN. See [[Backlog]] "Next up".
@@ -33,7 +33,16 @@ status: living
 - Legend: [~] = designed and Pillar-PASS, implementation gated on GATE 0.
 
 ## In flight right now
-**Nothing is mid-edit; the session ended clean.** Session 09 shipped **Co-op Items Set 2** (per Ian's `/go`: implement, don't over-document; use developer judgment; games are made of moments):
+**Nothing is mid-edit; the session ended clean.** Session 10 executed the Co-op Expansion Brief (buildable-now layer), committed in 6 batches:
+- **Co-op Items Set 3 (Brief 14-21):** `logic/coop_items_set3_logic.gd` + registry (8 `ItemData`) + `CoopItemsSystem` two-stage tick (self + cross-player grant). Wired + runtime-verified: Split Focus, Twin Engines, Tag Team, Rally Banner. Event-gated logic (combat hooks): Overwatch, Sympathetic Crit, Second Heart, Shared Reserves. Spec [[Coop_Items_Set_3]].
+- **Co-op Characters (6):** `logic/coop_characters_logic.gd` (shared segment geometry) + `coop_characters.gd` runtime driving Vanguard + Beacon (verified); Chainbound/Quartermaster/Echo/Sentinel logic tested, runtime gated. Registration authored (GEEKED schema) behind `REGISTER_CHARACTERS`. Spec [[Coop_Characters]].
+- **Perf (C):** `CoopItemsSystem` caches `RunData.get_player_items` once per tick.
+- **Robustness (D):** `net/version_handshake.gd` (caught a real boot bug: `remote` is a reserved Godot keyword) + `logic/shared_economy_logic.gd` (host-authoritative buy/spend races) + [[Robustness_And_Perf]] hardening table.
+- **Voice (B):** `net/voice_jitter.gd` + `net/voice_gate.gd` (jitter/conceal/PTT/VAD/bandwidth), [[Voice_Chat]] + ADR-021. Steam wiring gated.
+- **Enemies/Bosses/Weapons (16):** `logic/coop_encounters_logic.gd` (5 enemies + 4 bosses) + `logic/coop_weapons_logic.gd` (7 weapons) verb cores, spec [[Coop_Encounters_And_Weapons]]. Scenes/AI/art gated.
+- **UX (E):** `logic/coop_palette_logic.gd` (colorblind-safe per-player colors + glyph roles), spec [[UX_Coop_Readability]].
+
+Prior (session 09) shipped **Co-op Items Set 2** (per Ian's `/go`: implement, don't over-document; use developer judgment; games are made of moments):
 - **Covering Fire** (common) — spread out from a living partner -> +12% Damage / +15% Range (the positioning MIRROR of Buddy System).
 - **Kindred** (uncommon) — +6% Damage per item TYPE you and your partner both own (the shop-axis "matching-set" item; realizes the Icebox idea).
 - **Last Stand** (uncommon) — while your partner is down and you are the last one up: +30% Damage / +20% Attack Speed / +15% Speed (the comeback burst; reads vanilla death, no revive runtime needed).
@@ -59,9 +68,16 @@ All new runtime nodes are **RUN as pure logic + PARSE-verified in Godot**, but s
 **Next actor:** Ian, or an Engineer session on a machine with Godot 3.5 + GodotSteam + two Steam clients. Follow net/README.md, run the harness, record PASS/KILL in [[DECISIONS]].
 
 ## Next actions
-**NEXT BIG BUILD TRACK (autonomous):** [[Coop_Expansion_Brief]] (`04_Production/Coop_Expansion_Brief.md`) is the active work order for the next long session: 30 new co-op features + an in-game voice chat system + a latency pass (optimize for 2p first) + a robustness/bug-hunt pass + a UX polish pass, all with real art. Godot 3.5.3 is installed and scenes are authorable as text (ADR-020), so weapon/enemy/boss scenes are in scope. Paste the brief's master prompt into a fresh session after /clear.
+**The Co-op Expansion Brief buildable-now layer is DONE (session 10).** All 30 features have tested verb cores; (B)-(E) cross-cutting passes are built + verified. The remaining work is genuinely gated on the game/editor/art/2p. In order of value:
 
-**THE single next action that needs the real game (fastest to real value):** load the mod into Brotato once and confirm it boots clean (fail-soft) and the six Co-op Items (Sets 1 to 2) appear in the shop with correct tooltips. Deploy per `../brotato-shop-advisor` `deploy.ps1` pattern + [[gotcha_brotato_mod_deploy_target|the Workshop-folder gotcha]]; watch `%APPDATA%/Brotato/sprout_debug.log` and `modloader.log`. This is the first thing that needs the game and unblocks everything else.
+**THE single next action that needs the real game (fastest to real value):** load the mod into Brotato once and confirm it boots clean (fail-soft) and the **nine** Co-op Items (Sets 1 to 3) appear in the shop with correct tooltips. Deploy per `../brotato-shop-advisor` `deploy.ps1` pattern + [[gotcha_brotato_mod_deploy_target|the Workshop-folder gotcha]]; watch `%APPDATA%/Brotato/sprout_debug.log` and `modloader.log`. This is the first thing that needs the game and unblocks everything. NOTE: verify `content/registry.gd` parses in the editor first (the character-registration code is new and UNRUN headless; it is gated OFF by `REGISTER_CHARACTERS := false`, so a parse slip there would still be contained, but confirm).
+
+Then, in order:
+1. **Flip `REGISTER_CHARACTERS := true`** once boot confirms the CharacterData schema + starter weapons load, and playtest Vanguard + Beacon (their signatures are live). Add real portraits.
+2. **Author the 16 scenes** (weapons/enemies/bosses) as text `.tscn` + wire each to its verb core (`coop_encounters_logic` / `coop_weapons_logic`), register data (WeaponData/EnemyData; GEEKED-proven for bosses).
+3. **Wire the 8 gated runtimes** (4 event-driven items: Overwatch/Sympathetic Crit/Second Heart/Shared Reserves; 4 character signatures: Chainbound/Quartermaster/Echo/Sentinel) onto the combat/economy/heal hooks at first boot — their decision math is tested, so each is a thin driver.
+4. **GATE 0 netcode RUN** (two machines + GodotSteam), then wire voice capture/transmit (`Steam.*`) + loopback-test it, then the 2-machine mic run.
+5. **Art pass:** generate from [[Art_Prompt_Sheets]] -> clean-to-grid + re-palette (ADR-004) -> Ian approval -> wire icons/portraits/sprites.
 
 Then, in order:
 1. **Verify Co-op Items Set 1** in a real 2-player run: feel + the TUNE knobs (`BUDDY_RANGE_PX`, wave-scoped Second Wind), per [[Coop_Items_Set_1]] acceptance. Fix from real behavior.
@@ -79,8 +95,15 @@ Then, in order:
 - Movement/stat constants are captured (from the decompile). Only visual palette/sprite/frame-count sampling still needs eyes on the PNGs.
 
 ## Metrics
-- Specs completed (design-ahead, Pillar PASS): **17**. See [[Backlog]] Ready.
-- Design-ahead track: **COMPLETE**.
-- **Implementation (through session 09):** mod skeleton + **Co-op Items Set 1 (3 items) + Set 2 (3 items)** + **8 pure-logic modules** (link, guard, mend, synergy, revive, bulwark, clinger, coop-items) + **3 additive runtime nodes** (Conduit Link, Medic Mend, Team Synergy) + the generalized per-stat-summing `CoopItemsSystem` + the coordinator fan-out.
-- **Verification:** `content/systems/test_logic.gd` = **79/79** (pure logic) and `net/test_net.gd` = **22/22** in Godot; all Brotato-facing scripts parse-verified; and `content/systems/test_runtime/` = **18/18** — a stub-autoload smoke test proving the runtime WIRING (fan-out → tick → correct `TempStats`/heal/synergy calls + the Set 2 same-stat stacking), not just the math. First boot against real autoloads is still the authoritative check; runtimes stay dormant until character registration.
-- **Buildable-now additive/pure-logic runway: SPENT.** Remaining backlog is genuinely gated (combat-flow interception, scenes, UX surfaces, character registration, art, GATE 0). Further pure-stat items are possible but low-value (Non_Goals: polish over quantity) — the next real value is the in-game boot, not more items.
+- Specs completed (Pillar PASS): **17 (design-ahead)** + **5 session-10 specs** (Set 3, Characters, Encounters+Weapons, Voice, UX) + Robustness/Perf reference.
+- **Implementation (through session 10):** mod skeleton + **Co-op Items Sets 1 to 3 (9 items)** + **6 co-op characters (data + signatures)** + verb cores for **5 enemies, 4 bosses, 7 weapons** + **voice chat core** + **version handshake** + **shared-economy resolver** + **colorblind UX palette** + the per-tick perf cache. **All 30 Brief features have a tested co-op verb core.**
+- **Pure-logic modules (17):** link, guard, mend, synergy, revive, bulwark, clinger, coop-items (Set 2), coop-items-set3, coop-characters, coop-encounters, coop-weapons, coop-palette, shared-economy (+ net: version-handshake, voice-jitter, voice-gate).
+- **Runtime nodes:** Conduit Link, Medic Mend, Team Synergy, `CoopItemsSystem` (Sets 1-3, two-stage tick + per-tick cache), `CoopCharactersSystem` (Vanguard/Beacon), coordinator fan-out.
+- **Verification (Godot 3.5.3, 276 assertions):** `test_logic.gd` = **198/198** (pure logic), `net/test_net.gd` = **50/50** (netcode + handshake + voice), `content/systems/test_runtime/` = **28/28** (stub-autoload wiring incl. Set 3 tick items, Rally cross-grant, Vanguard corridor, Beacon totem). First boot against real autoloads is still the authoritative check.
+- **What is DONE vs GATED per the Brief:**
+  - (A) 30 features: **all have tested pure-logic cores.** Wired + runtime-verified: 4 Set-3 items + Vanguard + Beacon (on top of Sets 1-2). Gated: 4 event-driven items (combat hooks), 4 character signatures, all 16 weapon/enemy/boss SCENES + art, character registration flip.
+  - (B) Voice: core built + verified; Steam capture/transmit wiring + mic run gated.
+  - (C) Latency/perf: item cache DONE; the GATE 0 measured run is the ratifier.
+  - (D) Robustness: handshake + economy races DONE + tested; RNG/disconnect policy ratified at GATE 0.
+  - (E) UX: palette/glyph logic DONE; visual application + art is Ian's.
+- **Art:** intentionally NOT auto-shipped. ADR-004 requires a hand-clean/re-palette pass before any generative pixels ship, so raw gpt-image-1 output cannot be wired blind. Icons remain placeholders; prompts are in [[Art_Prompt_Sheets]]. This is the art pass (Ian + clean-to-grid), not a headless step.
