@@ -9,7 +9,7 @@ status: draft
 
 > [!note] The eight items of the [[Coop_Expansion_Brief]] "Items" block. Built in the proven `CoopItemsSystem` pattern (reads vanilla co-op state, applies vanilla `TempStats`). Split into two classes, exactly per the Backlog "additive vs gated" line:
 > - **Tick-readable (wired now):** Split Focus, Twin Engines, Tag Team, Rally Banner. Fully additive: they read vanilla state each tick and apply temp stats, so they are shipped through the same reconcile as Sets 1 to 2. Verified in `test_logic.gd` (pure) **and** `test_runtime/` (node wiring).
-> - **Event-driven (logic now, runtime gated):** Overwatch, Sympathetic Crit, Second Heart, Shared Reserves. These intercept vanilla combat flow (a hit, a crit, a lethal blow, a heal), which per CLAUDE.md is the real gate. The pure decision math is built + tested (`coop_items_set3_logic.gd`); the Brotato-facing hook is a thin driver to add at the first in-game boot.
+> - **Event-driven (logic now, runtime gated):** Overwatch, Sympathetic Crit, Second Heart, Shared Reserves. These intercept vanilla combat flow (a hit, a crit, a lethal blow, a heal), which per the integration rules is the real gate. The pure decision math is built + tested (`coop_items_set3_logic.gd`); the Brotato-facing hook is a thin driver to add at the first in-game boot.
 >
 > Code: `content/registry.gd` (8 new `ItemData`), `content/systems/logic/coop_items_set3_logic.gd` (pure decisions), `content/systems/coop_items.gd` (the tick-readable four wired into the per-stat reconcile, incl. a cross-player grant path for Rally Banner). Verified: `test_logic.gd` = **109/109**, `test_runtime/` = **24/24**. Remaining: the four event hooks at boot, a 2-player feel pass + the TUNE knobs, and real icons (art-gated).
 

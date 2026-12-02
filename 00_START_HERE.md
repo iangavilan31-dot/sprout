@@ -8,7 +8,7 @@ type: entrypoint
 
 **Project:** *Sprout* (internal codename). A co-op expansion for Brotato.
 **North star:** Content indistinguishable from an official Blobfish expansion.
-**Owner:** Ian. **Producer / Creative Director:** Claude. **Engineer:** Claude Code / Codex.
+**Project owner:** Ian Gavilan.
 
 ---
 
@@ -20,7 +20,7 @@ A cooperative expansion that redesigns Brotato around two players saving each ot
 2. Read [[Design_Pillars]] (how we decide) and [[Player_Experience]] (what we decide for). Every decision defers to the five pillars and must earn a moment.
 3. Read [[STATE]] to see exactly where the project stands right now.
 4. Read [[CURRENT_TASK]] to see the active work item. If empty, pull the top of [[Backlog]].
-5. Follow [[Session_Protocol]] for how to work and how to hand off. **Implementation is the default; do not write new specs for completeness** (see the Working priority block below and in `CLAUDE.md`).
+5. Follow [[Session_Protocol]] for how to work and how to hand off. **Implementation is the default; do not write new specs for completeness** (see Working priority below).
 6. At session end, update [[STATE]], append to a new [[Session_Log]] entry, and log any choices in [[DECISIONS]].
 
 > [!tip] If you only read two files, read [[Design_Pillars]] and [[STATE]]. The first tells you what "good" means. The second tells you where you are.
@@ -39,7 +39,7 @@ The design vault is mature. Default to building, not documenting.
 | `02_Design` | System, archetype, and content specs | Designing a feature |
 | `03_Standards` | Art, code, writing, UX, naming rules | Building anything |
 | `04_Production` | Roadmap, backlog, definition of done, pipeline | Sequencing work |
-| `05_AI_Pipeline` | Agent roles, session protocol, asset pipeline, live handoff files | Every session |
+| `docs/internal/workflow` | Production records, session protocol, asset preparation and handoff files | Every session |
 | `06_Templates` | Copy-paste spec templates | Creating a new spec |
 | `07_Friend_Pack` | The optional inside-jokes pack and its firewall rules | Building friend content |
 | `08_Reference` | Tech architecture, Brotato facts, glossary | Checking how the game works |
@@ -49,7 +49,7 @@ The design vault is mature. Default to building, not documenting.
 **Phase 0 complete; design-ahead track complete; now in implementation.** All 17 Ready specs (Phases 1 to 4) are Pillar-PASS. Implementation is underway against the real Brotato source: the mod skeleton, content data/effect scripts, script extensions, vanilla-constant reference, and net/ tests are buildable now. The one hard gate is GATE 0 (the two-machine online-netcode RUN); everything transport-agnostic is being built in parallel and only its final in-game verification waits on the game. See [[STATE]] for the live line.
 
 ## Hard rules that never bend
-- Nothing ships that a player could tell was AI-generated or fan-made. See [[Art_Style_Guide]] and [[Writing_Tone_Guide]].
+- Match the base game’s palette, silhouette readability and writing style. See [[Art_Style_Guide]] and [[Writing_Tone_Guide]].
 - The core expansion must stand fully on its own without the [[Friend_Pack_Charter|Friend Pack]].
 - Readability wins over feature richness, always. See [[UX_Readability_Standards]].
 - Every feature must pass the Pillar Test in [[Design_Pillars]] and earn a moment in [[Player_Experience]] before it enters the backlog.

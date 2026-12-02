@@ -35,17 +35,9 @@ Two players must be instantly distinguishable at all times.
 - Never use the P1/P2 accent colors for enemy or hazard telegraphs. Danger has its own reserved language.
 - Document the exact accent hex values here once chosen, and treat them as reserved.
 
-## The AI image workflow (OpenAI image API)
-Generated images are **concepts and raw material, never final ship assets by default.** The pipeline:
-1. Author a prompt using the template in [[Asset_Request]] and the style tokens in this guide.
-2. Generate concepts. Treat them as sketches.
-3. A human (or the Art Director role) selects and **hand-cleans to the grid**: fix palette, redraw to native resolution, fix outlines, align to pixel grid. Raw AI output almost never lands on-grid or on-palette.
-4. Run the Review Checklist.
-5. Only then does it enter `res://mods-unpacked/.../assets`.
+## Preparing artwork for the mod
 
-See [[Asset_Pipeline]] for the full generate-review-integrate loop and prompt scaffolding.
-
-> [!warning] Raw generative output is the single biggest risk to pillar 4. Unedited AI pixel art reads as "AI-generated" instantly: wrong resolution, muddy palette, soft edges, inconsistent light. The clean-up-to-grid step is mandatory, not optional.
+Select the silhouette at gameplay scale, redraw the outline on the native pixel grid, and reduce the colors to the palette of its vanilla peers. Check the light direction and test the sprite next to another player and a hazard. Use the checklist below before adding an asset to the mod.
 
 ## Review Checklist (every asset)
 - [ ] Same pixel density as its vanilla class

@@ -15,7 +15,7 @@ Consistency here keeps the vault navigable and the code collision-free.
 ## Vault files
 - Foundational and standard docs: `Title_Case_With_Underscores.md` (matches existing files).
 - Content specs: `Type - Name.md` inside the matching `02_Design/Content` area, e.g. `Weapon - Tandem Railgun.md`.
-- Session logs: `YYYY-MM-DD_NN.md` (NN = session number that day) in `04_Production/Session_Log`.
+- Session logs: `YYYY-MM-DD_NN.md` (NN = session number that day) in `docs/internal/session-log`.
 - Decision records: `ADR-NNN - Short Title.md` if a decision needs its own file; otherwise a row in [[DECISIONS]].
 
 ## In-game content ids

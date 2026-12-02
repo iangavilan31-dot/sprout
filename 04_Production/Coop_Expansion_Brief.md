@@ -3,20 +3,13 @@ tags: [production, plan, brief]
 type: brief
 status: active
 ---
-# Co-op Expansion Brief (the big autonomous run)
+# Co-op Expansion Brief
 
-> [!important] This is the active work order for the next long session. A fresh (cleared) session boots via `CLAUDE.md` and should land here from [[STATE]] "Next actions" and the [[Backlog]] Icebox. Everything needed is below; the decompile at `../brotato-shop-advisor/decomp/Brotato` is the source of truth for vanilla facts.
+This brief covers co-op features, voice chat, performance, reliability and interface work for two players. See [[STATE]] and [[Backlog]] for implementation status.
 
-## The master prompt (paste into a fresh session after /clear)
-```
-/goal Execute 04_Production/Coop_Expansion_Brief.md: a large co-op expansion for Cotato (the Sprout Brotato mod). Build it to a shippable, low-latency, bug-hard, best-UX co-op experience, optimized for 2 players first. Boot from creative/sprout/CLAUDE.md, then read this brief and STATE.md. Godot 3.5.3 is installed at C:\Users\gamer\godot\Godot_v3.5.3-stable_win64.exe (matches Brotato) and Godot 3.6 is in a scratch folder; use them for headless tests AND for authoring scenes. Author .tscn/.tres scenes and .tres resources directly as TEXT (node trees, AnimationPlayer sequences, collision shapes) plus GDScript behavior; you do NOT need the editor GUI to create them. Work autonomously: spec briefly, build data + logic + scenes + real art, headless-test, hunt bugs, self-review, update the vault, commit, continue. Only stop for the three true human walls: launching/playing the real Steam Brotato, judging visual/feel/art quality, and the 2-player + voice mic run. Follow every rule in CLAUDE.md (never edit vanilla, per-player state, fail soft, no em dashes, five pillars, every feature earns a moment, ADR-017 buildable-vs-gated, developer judgment over stale docs, loop discipline). Deliver: (A) the 30 features, (B) the in-game voice chat system, (C) the latency + performance pass, (D) the robustness + bug hunt, (E) the UX polish, each per the sections below. Leave a precise handoff and next action when you stop.
-```
+## Development setup
 
-## Environment change (this removes a wall)
-- **Godot 3.5.3 stable is installed** at `C:\Users\gamer\godot\Godot_v3.5.3-stable_win64.exe` (verified `3.5.3.stable`, the exact engine Brotato uses). A Godot 3.6 binary also exists in a prior scratchpad for headless tests.
-- **Scenes are authorable as TEXT.** `.tscn` and `.tres` are plain-text formats: node trees, transforms, `CollisionShape2D`, `AnimationPlayer`/`Animation` sequences, sprite frames, and script attachments can all be written directly, then opened in the editor to verify/polish. So weapon/enemy/boss scenes are NO LONGER a hard wall; author them as text + GDScript, headless-load-check what you can, and mark only the visual polish + feel as Ian's.
-- **Dev setup for scenes:** open the decompiled Brotato project (`../brotato-shop-advisor/decomp/Brotato`) in Godot 3.5.3 with the mod mounted at `res://mods-unpacked/IanGavilan-Sprout/`, so scenes can reference vanilla base scenes/resources.
-- **The only true human walls now:** (1) launching + playing the real Steam Brotato (load via Workshop, feel it, judge art/animation quality), (2) subjective visual/feel judgment, (3) the 2-player + voice mic latency run. Everything else (install, scenes-as-text, behavior, art gen, headless tests) is the engineer's.
+Use Godot 3.5.3 with the Brotato project and the mod mounted at `res://mods-unpacked/IanGavilan-Sprout/`. Scenes and resources use the text-based `.tscn` and `.tres` formats. Verify play feel and visuals in the Steam build. Test voice and online latency on two machines.
 
 ## (A) 30 new co-op features
 Each line: name, type, co-op hook / moment. Spec briefly (Pillar + Player Experience blocks), then build data + logic + scene + real art. None duplicate existing vault content (Conduit, Anchor, Medic, Relay Blaster, Bulwark, Clinger, Wishbone, Co-op Items Sets 1 to 2).
@@ -92,9 +85,9 @@ Every vanilla read stays guarded (bad read yields no-op, never a crash). Add reg
 Readability is pillar 1 in a crowded wave: per-player colorblind-safe colors; legible in-range / spread / speaking / downed glyphs; **minimal on-screen TEXT** (Ian strongly prefers visual over text, a title + one short tag at most); a new co-op enemy/mechanic must be instantly legible the first time with no tooltip; clear, hopeful revive/downed prompts; duck-and-indicate for voice; controller-first (DualSense) prompts.
 
 ## Art + animation mandate
-For every character/enemy/boss: portrait + sprite sheet + idle/attack/death frame sequences. For every weapon/item: a real icon. Reuse the proven pipeline `../geeked/tools/gen_art.py` (gpt-image-1, ~$1 for 45 assets; Ian authorized the spend). Run the clean-to-grid + palette pass (ADR-004); match the per-player and tier colors in [[Brotato_Reference]]. Wire assets into the data + scenes. Try the real pipeline first; fall back to PIL placeholders and flag as pending only if no image API key.
+Each character, enemy and boss needs a portrait and idle, attack and death frames. Each weapon and item needs a readable icon. Match the base game’s palette and pixel grid, check per-player and tier colors against [[Brotato_Reference]], and verify the assets in their scenes.
 
 ## Definition of done (per unit) + who does what
 Per unit: data registered, pure logic headless-tested green, scene authored (text) + editor-loadable, real art wired, edge cases hardened + tested, vault doc with Pillar + Player Experience blocks, committed. Keep a live "done vs gated" tally in [[STATE]].
-- **Engineer (autonomous):** install, scenes-as-text + behavior, art gen, headless + loopback tests, robustness, docs, commits.
+- **Development:** install the mod, author scenes and behavior, prepare assets, run headless and loopback tests, and document results.
 - **Ian (the three walls):** boot + play the real Steam Brotato and judge feel/art; verify/polish scenes visually in the editor; the 2-player + voice mic latency run.

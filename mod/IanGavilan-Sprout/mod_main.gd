@@ -18,7 +18,7 @@ extends Node
 # NOT reference any ModLoader global class at parse time.
 #
 # Fail-soft is a hard project rule: every step is guarded so a mod error can
-# never crash the base game (Definition_of_Done, CLAUDE.md).
+# never crash the base game (Definition_of_Done).
 # =============================================================================
 
 const MOD_ID := "IanGavilan-Sprout"

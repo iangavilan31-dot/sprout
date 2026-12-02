@@ -11,4 +11,4 @@ Copy one of these into the right `02_Design` subfolder when specifying new work.
 - [[Archetype_Spec]] — support/tank/healer kits
 - [[Weapon_Spec]] · [[Item_Spec]] · [[Enemy_Spec]] · [[Boss_Spec]] — content
 - [[Asset_Request]] — a brief for the [[Asset_Pipeline]]
-- [[Session_Log]] — end-of-session record (copy into `04_Production/Session_Log`)
+- [[Session_Log]] — end-of-session record (copy into `docs/internal/session-log`)

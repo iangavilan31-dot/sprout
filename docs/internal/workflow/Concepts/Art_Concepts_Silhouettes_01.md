@@ -28,4 +28,4 @@ The `preview_screenshot` tool timed out on this machine (the documented hidden-t
 Concepts pass their read tests but are NOT assets. The mandatory next steps (per [[Asset_Pipeline]], owner: Ian / Art Director) are: run the real generative prompts from [[Art_Prompt_Sheets]] and/or redraw these to the vanilla grid, re-palette to sampled vanilla colors, run the Review Checklist, and place next to a vanilla peer. Approval waits for Ian. Nothing here goes into `mod/.../assets` yet.
 
 ## To re-view the sheet
-Serve the vault root and open the file, e.g. `python -m http.server 5124 --directory "C:\Projects with Code\creative\sprout"` then open `/05_AI_Pipeline/Concepts/silhouettes_01.html`. An in-project `.claude/launch.json` (`concepts`) is included for this.
+Serve the vault root and open the file, e.g. `python -m http.server 5124 --directory "C:\Projects with Code\creative\sprout"` then open `/docs/internal/workflow/Concepts/silhouettes_01.html`. An in-project `.claude/launch.json` (`concepts`) is included for this.

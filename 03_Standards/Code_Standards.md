@@ -5,7 +5,7 @@ status: living
 ---
 # Code Standards
 
-> [!important] The engineer (Claude Code / Codex) follows this on every change. The goal is a mod that is stable, update-resilient, and readable months from now.
+> [!important] Follow these standards for each change. The goal is a mod that is stable, update-resilient, and readable months from now.
 
 ## Platform reality
 - **Engine:** Godot 3.5, GDScript. (Confirm exact patch from the installed game.)

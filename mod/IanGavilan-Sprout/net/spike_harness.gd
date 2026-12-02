@@ -8,7 +8,7 @@ extends Node2D
 #   3. Make a scene: a Node2D with this script, run it on TWO machines.
 #   4. One player presses H (host). The other joins via a Steam invite / overlay
 #      (wire join to your lobby flow; VERIFY GodotSteam signals in transport.gd).
-#   5. Judge PASS/KILL by feel per 05_AI_Pipeline/Handoff/CURRENT_TASK.md.
+#   5. Judge PASS/KILL by feel per docs/internal/workflow/Handoff/CURRENT_TASK.md.
 #
 # This proves the NETCODE MODEL with dummy entities. Hooking the proven model into
 # real Brotato (its enemies/player/RNG) is a later step that needs the decompile and

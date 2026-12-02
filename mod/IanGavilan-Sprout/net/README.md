@@ -19,8 +19,8 @@ The netcode model (transport, host authority, own-potato prediction, remote inte
 1. Bare Godot 3.5 project with GodotSteam installed. Init Steam at startup.
 2. Copy these `.gd` files to `res://net/` (matches the preload paths). When later integrated into the mod, repath preloads to `res://mods-unpacked/IanGavilan-Sprout/net/`.
 3. Scene = a Node2D running `spike_harness.gd`. Run on TWO machines. One presses H to host, the other joins (wire the join to a Steam invite/overlay; see the VERIFY note in `transport.gd`).
-4. Judge PASS/KILL by feel and the HUD numbers, per `../../05_AI_Pipeline/Handoff/CURRENT_TASK.md`.
+4. Judge PASS/KILL by feel and the HUD numbers, per `../../../docs/internal/workflow/Handoff/CURRENT_TASK.md`.
 
 ## Still remaining
-- **RUN it** on two machines and judge PASS/KILL. Cannot be done from a design/AI session (no two machines, no human perception of "smooth"). This is the real gate.
+- **RUN it** on two machines and judge PASS/KILL. Use the two machines to evaluate input delay, jitter and the feel of a shared run.
 - **After PASS only:** a `brotato_provider.gd` that backs the same `sync.gd` provider interface with real Brotato entities (via ModLoader script extensions). Needs the decompile for real class/method names.

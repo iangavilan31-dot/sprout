@@ -19,7 +19,7 @@ extends Reference
 #       19. Tag Team     (self) : a path-cross grants BOTH a short Speed burst
 #       21. Rally Banner (CROSS): while YOU are low, your PARTNER gets +Damage
 #   * EVENT-DRIVEN (combat-flow interception; logic built now, runtime gated per
-#     the CLAUDE.md "intercept vanilla combat flow" rule): the pure math is here
+#     the rule for intercepting vanilla combat flow): the pure math is here
 #     and tested; the Brotato-facing hook is a guarded, dormant shell.
 #       15. Overwatch        : +damage vs an enemy that is attacking your partner
 #       16. Sympathetic Crit : your crits stack decaying +Crit Chance on partner

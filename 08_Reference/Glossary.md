@@ -11,7 +11,7 @@ status: living
 - **ContentLoader** — utility mod for registering new items/weapons/characters/enemies.
 - **DebugService** — Brotato's in-game debug tool for fast iteration.
 - **VANILLA-COUPLING** — code comment tag marking any reliance on vanilla internals, so updates can be surveyed.
-- **Handoff files** — the four live files in `05_AI_Pipeline/Handoff` ([[STATE]], [[CURRENT_TASK]], [[REVIEW_QUEUE]], [[DECISIONS]]) that carry project state between sessions.
+- **Handoff files** — the four live files in `docs/internal/workflow/Handoff` ([[STATE]], [[CURRENT_TASK]], [[REVIEW_QUEUE]], [[DECISIONS]]) that carry project state between sessions.
 - **Readability budget** — the idea that on-screen clarity is a finite resource to be spent deliberately (pillar 2).
 - **Danger channel** — the reserved visual language for enemy/hazard telegraphs that friendly effects may never borrow.
 - **Friend Pack** — optional, firewalled inside-jokes content. See [[Friend_Pack_Charter]].

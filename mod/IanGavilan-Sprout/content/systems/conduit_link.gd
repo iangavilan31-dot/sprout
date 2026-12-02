@@ -28,7 +28,7 @@ extends Node
 # (14/14 headless). The node itself is UNRUN (needs the Brotato autoloads) and
 # DORMANT until a Conduit CharacterData is registered and selectable (that final
 # step is art/2p-gated: do not register a half-character). Ranges/shares/TUNE are
-# playtest knobs. See 05_AI_Pipeline/Handoff/STATE.md.
+# playtest knobs. See docs/internal/workflow/Handoff/STATE.md.
 # =============================================================================
 
 const LinkLogic := preload("res://mods-unpacked/IanGavilan-Sprout/content/systems/logic/link_logic.gd")

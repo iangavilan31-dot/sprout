@@ -1,21 +1,14 @@
-# Sprout (working codename)
+# Sprout
 
-Production vault and design bible for a cooperative expansion to Brotato, built as a Godot 3.5 ModLoader mod.
+A two-player cooperative expansion in development for Brotato. The Godot mod explores characters built to support a partner, shared resources, and encounters that reward coordinating movement.
 
-This repository is an Obsidian vault. Open the folder as a vault in Obsidian for wikilinks, backlinks, and graph view. It also reads fine as plain Markdown on GitHub.
+## Explore the project
 
-**Start at [`00_START_HERE.md`](00_START_HERE.md).**
+- [Mod source](mod/IanGavilan-Sprout/) contains the content registry, co-op systems, script extensions and networking work.
+- [Design index](02_Design/_Design_Index.md) covers the archetypes, encounters and player interface.
+- [Network test instructions](mod/IanGavilan-Sprout/net/README.md) explain how to run the two-machine test.
+- [Project guide](00_START_HERE.md) connects the design, standards, roadmap and current implementation work.
 
-## Layout
-- `01_Vision` — pitch, pillars, scope
-- `02_Design` — feature and content specs
-- `03_Standards` — the quality bars (art, code, writing, UX, naming)
-- `04_Production` — roadmap, backlog, definition of done
-- `05_AI_Pipeline` — the autonomous multi-agent workflow and live handoff files
-- `06_Templates` — spec templates
-- `07_Friend_Pack` — optional inside-jokes content, firewalled from core
-- `08_Reference` — tech and game reference
-- `99_Attic` — cut ideas
+The mod targets Godot 3.5 and Brotato ModLoader. Its rules have headless tests. Online play and voice require testing with the game running on two machines.
 
-## Sync
-Vault is intended to be a Git repo synced across machines (Windows primary). Commit the handoff files in `05_AI_Pipeline/Handoff` on every session so state travels with the code.
+The Markdown documentation works as an Obsidian vault. Open the repository folder in Obsidian to follow its internal links.
